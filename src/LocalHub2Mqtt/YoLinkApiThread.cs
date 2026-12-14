@@ -1,0 +1,178 @@
+namespace LocalHub2Mqtt;
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Serilog;
+
+internal sealed class YoLinkApiThread {
+
+    public YoLinkApiThread(string host, string clientId, string secret, string netId) {
+        Host = host;
+        ClientId = clientId;
+        Secret = secret;
+        NetId = netId;
+
+        Thread = new Thread(Run) {
+            Name = "YolinkApi",
+            IsBackground = true,
+        };
+
+        Thread.Start();
+    }
+
+    private readonly string Host;
+    private readonly int Port = 1080;
+    private readonly string ClientId;
+    private readonly string Secret;
+    private readonly string NetId;
+
+    private readonly Thread Thread;
+    private CancellationTokenSource CancellationSource = new();
+    private readonly HttpClient HttpClient = new();
+
+    public string? AccessToken { get; private set; }
+    public ConcurrentDictionary<string, YoLinkDevice> DevicesById { get; } = [];
+
+    public void Stop() {
+        CancellationSource.Cancel();
+    }
+
+
+    private async void Run() {
+        Log.Debug($"{Thread.Name}: Started");
+        var cancellationToken = CancellationSource.Token;
+
+        var accessTokenRetryIn = 0;
+        var accessTokenRetryTimer = Stopwatch.StartNew();
+
+        var devicesRetryIn = 0;
+        var devicesRetryTimer = Stopwatch.StartNew();
+
+        while (!cancellationToken.IsCancellationRequested) {
+            // obtain token
+            if (accessTokenRetryTimer.IsRunning && (accessTokenRetryTimer.Elapsed.TotalSeconds >= accessTokenRetryIn)) {
+                Log.Verbose($"{Thread.Name}: Obtaining access token from {Host}:{Port}");
+                var accessToken = await RetrieveToken();
+                if (accessToken == null) {
+                    accessTokenRetryIn = Math.Min(Math.Max(accessTokenRetryIn * 2, 1), 60);
+                    accessTokenRetryTimer.Restart();
+                    Log.Debug($"{Thread.Name}: Failed to retrieve access token, retrying in {accessTokenRetryIn} seconds");
+                } else {
+                    AccessToken = accessToken;
+                    accessTokenRetryTimer.Stop();
+                    accessTokenRetryTimer.Reset();
+                    accessTokenRetryIn = 0;
+                    Log.Debug($"{Thread.Name}: Obtained access token from {Host}:{Port}");
+                }
+            }
+
+            // obtain devices
+            if (AccessToken != null) {
+                if (devicesRetryTimer.IsRunning && (devicesRetryTimer.Elapsed.TotalSeconds >= devicesRetryIn)) {
+                    Log.Verbose($"{Thread.Name}: Obtaining device list from {Host}:{Port}");
+                    var newDeviceInfo = await RetrieveDevices(AccessToken);
+                    if (newDeviceInfo == null) {
+                        devicesRetryIn = Math.Min(Math.Max(devicesRetryIn * 2, 1), 60);
+                        devicesRetryTimer.Restart();
+                        Log.Debug($"{Thread.Name}: Failed to retrieve devices, retrying in {devicesRetryIn} seconds");
+                    } else {
+                        Log.Debug($"{Thread.Name}: Obtained {newDeviceInfo.Length} devices from {Host}:{Port}");
+
+                        var newDevicesById = new Dictionary<string, YoLinkDevice>();
+                        foreach (var newDevice in newDeviceInfo) {
+                            newDevicesById.Add(newDevice.DeviceId, YoLinkDevice.Create(NetId, newDevice));
+                        }
+
+                        // remove old devices
+                        var curKeys = DevicesById.Keys;
+                        foreach (var key in curKeys) {
+                            if (!newDevicesById.ContainsKey(key)) {
+                                if (DevicesById.TryRemove(key, out _)) {
+                                    Log.Information($"{Thread.Name}: Removed device {key}");
+                                }
+                            }
+                        }
+
+                        // update existing devices
+                        foreach (var curDeviceEntry in DevicesById) {
+                            if (newDevicesById.TryGetValue(curDeviceEntry.Key, out var newDevice)) {
+                                curDeviceEntry.Value.UpdateInformation(newDevice.Information);
+                                Log.Information($"{Thread.Name}: Updated device {curDeviceEntry.Key}");
+                            }
+                        }
+
+                        // add new devices
+                        foreach (var newDeviceEntry in newDevicesById) {
+                            if (!DevicesById.ContainsKey(newDeviceEntry.Key)) {
+                                if (DevicesById.TryAdd(newDeviceEntry.Key, newDeviceEntry.Value)) {
+                                    Log.Information($"{Thread.Name}: Added device {newDeviceEntry.Key}");
+                                }
+                            }
+                        }
+
+                        devicesRetryTimer.Restart();
+                        devicesRetryIn = 60;
+                    }
+                }
+            }
+
+            Thread.Sleep(200);
+        }
+
+        Log.Debug($"{Thread.Name}: Stopped");
+    }
+
+    private async Task<string?> RetrieveToken() {
+        var apiUrl = $"http://{Host}:1080/open/yolink/token";
+
+        var content = new FormUrlEncodedContent(new Dictionary<string, string> {
+            ["grant_type"] = "client_credentials",
+            ["client_id"] = ClientId,
+            ["client_secret"] = Secret
+        });
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, apiUrl);
+        request.Content = content;
+
+        using var response = await HttpClient.SendAsync(request).ConfigureAwait(false);
+
+        if (response.IsSuccessStatusCode) {
+            var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            using var document = JsonDocument.Parse(json);
+            var token = document.RootElement.GetProperty("access_token").GetString() ?? "";
+            if (!string.IsNullOrEmpty(token)) {
+                return token;
+            }
+        }
+
+        return null;
+    }
+
+    private async Task<YoLinkDeviceInformation[]?> RetrieveDevices(string accessToken) {
+        var url = $"http://{Host}:1080/open/yolink/v2/api";
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        request.Content = JsonContent.Create(new { method = "Home.getDeviceList" });
+
+        using var response = await HttpClient.SendAsync(request).ConfigureAwait(false);
+        if (response.IsSuccessStatusCode) {
+            using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            using var json = await JsonDocument.ParseAsync(stream);
+            return JsonSerializer.Deserialize<YoLinkDeviceInformation[]>(
+                json.RootElement.GetProperty("data").GetProperty("devices").GetRawText(),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+        }
+
+        return null;
+    }
+
+}

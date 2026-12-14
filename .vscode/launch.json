@@ -1,0 +1,17 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": ".NET Core Launch (console)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build",
+            "cwd": "${workspaceFolder}/build/net11.0",
+            "program": "${workspaceFolder}/build/net11.0/lh2mqtt.dll",
+            "args": [],
+            "envFile": "${workspaceFolder}/.env",
+            "console": "integratedTerminal",
+            "stopAtEntry": false
+        }
+    ]
+}
