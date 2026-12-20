@@ -13,9 +13,6 @@ internal sealed class YoLinkUnknownDevice : YoLinkDevice {
         Log.Debug($"Unknown device {information.DeviceId} of type {information.Type}");
     }
 
-
-    public override void UpdateState(JsonDocument jsonDocument) { }
-
     public override void RequestStateUpdate(IMqttClient? mqttClient) { }
 
 }

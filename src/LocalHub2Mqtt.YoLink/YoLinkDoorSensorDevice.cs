@@ -9,16 +9,24 @@ using Serilog;
 [DebuggerDisplay("{Information.Type}")]
 internal sealed class YoLinkDoorSensorDevice : YoLinkDevice {
 
-    public YoLinkDoorSensorDevice(string netId, YoLinkDeviceInformation information)
+    internal YoLinkDoorSensorDevice(string netId, YoLinkDeviceInformation information)
         : base(netId, information) {
     }
 
 
+    /// <summary>
+    /// Gets state of door.
+    /// </summary>
     public YoLinkDoorState DoorState { get; private set; } = YoLinkDoorState.Unknown;
 
 
-    public override void UpdateState(JsonDocument jsonDocument) {
-        base.UpdateState(jsonDocument);
+    /// <summary>
+    /// Updates device infomation.
+    /// </summary>
+    /// <param name="topicKind">Update kind.</param>
+    /// <param name="jsonDocument">JSON document attached to the update.</param>
+    public override void UpdateDevice(string topicKind, JsonDocument jsonDocument) {
+        base.UpdateDevice(topicKind, jsonDocument);
 
         var jsonEvent = JsonHelpers.GetString(jsonDocument, "event");  // report
         var jsonMethod = JsonHelpers.GetString(jsonDocument, "method");  // response

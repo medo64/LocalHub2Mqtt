@@ -104,7 +104,7 @@ internal sealed class YoLinkApiThread {
                         // update existing devices
                         foreach (var curDeviceEntry in DevicesById) {
                             if (newDeviceInfoById.TryGetValue(curDeviceEntry.Key, out var newDeviceInfo)) {
-                                if (curDeviceEntry.Value.UpdateInformation(newDeviceInfo)) {
+                                if (curDeviceEntry.Value.UpdateDevice(newDeviceInfo)) {
                                     Log.Information($"{Thread.Name}: Updated device {curDeviceEntry.Value}");
                                 } else {
                                     Log.Debug($"{Thread.Name}: No update to device {curDeviceEntry.Value}");

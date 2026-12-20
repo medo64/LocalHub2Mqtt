@@ -65,7 +65,7 @@ internal class Engine {
                         var json = e.PayloadAsString;
                         Log.Debug($"{Thread.Name}: Device {deviceId} {json}");
                         using var document = JsonDocument.Parse(e.Payload);
-                        device.UpdateState(document);
+                        device.UpdateDevice(topicParts[3], document);
                     } else {
                         Log.Warning($"{Thread.Name}: Cannot find device {deviceId}");
                     }

@@ -10,14 +10,14 @@ using Serilog;
 /// <summary>
 /// Base device class.
 /// </summary>
-internal abstract class YoLinkDevice {
+public abstract class YoLinkDevice {
 
     /// <summary>
     /// Create new instance.
     /// </summary>
     /// <param name="netId">Network ID.</param>
     /// <param name="information">Device information.</param>
-    protected YoLinkDevice(string netId, YoLinkDeviceInformation information) {
+    protected internal YoLinkDevice(string netId, YoLinkDeviceInformation information) {
         NetId = netId;
         Information = information;
     }
@@ -31,7 +31,7 @@ internal abstract class YoLinkDevice {
     /// <summary>
     /// Gets device information
     /// </summary>
-    protected YoLinkDeviceInformation Information { get; private set; }
+    protected internal YoLinkDeviceInformation Information { get; private set; }
 
 
     /// <summary>
@@ -53,7 +53,7 @@ internal abstract class YoLinkDevice {
     /// Updates device information.
     /// </summary>
     /// <param name="information">Device information.</param>
-    public bool UpdateInformation(YoLinkDeviceInformation information) {
+    public bool UpdateDevice(YoLinkDeviceInformation information) {
         if (!Information.Equals(information)) {
             Information = information;
             return true;
@@ -61,7 +61,12 @@ internal abstract class YoLinkDevice {
         return false;
     }
 
-    public virtual void UpdateState(JsonDocument jsonDocument) {
+    /// <summary>
+    /// Updates device infomation.
+    /// </summary>
+    /// <param name="topicKind">Update kind.</param>
+    /// <param name="jsonDocument">JSON document attached to the update.</param>
+    public virtual void UpdateDevice(string topicKind, JsonDocument jsonDocument) {
         HadStateUpdate = true;
         var newLoraSignalStrength = JsonHelpers.GetInt32(jsonDocument, "data", "loraInfo", "signal");
         if (LoraSignalStrength != newLoraSignalStrength) {
