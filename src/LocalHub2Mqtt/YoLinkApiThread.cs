@@ -78,42 +78,46 @@ internal sealed class YoLinkApiThread {
             if (AccessToken != null) {
                 if (devicesRetryTimer.IsRunning && (devicesRetryTimer.Elapsed.TotalSeconds >= devicesRetryIn)) {
                     Log.Verbose($"{Thread.Name}: Obtaining device list from {Host}:{Port}");
-                    var newDeviceInfo = await RetrieveDevices(AccessToken);
-                    if (newDeviceInfo == null) {
+                    var newDevicesInfo = await RetrieveDevices(AccessToken);
+                    if (newDevicesInfo == null) {
                         devicesRetryIn = Math.Min(Math.Max(devicesRetryIn * 2, 1), 60);
                         devicesRetryTimer.Restart();
                         Log.Debug($"{Thread.Name}: Failed to retrieve devices, retrying in {devicesRetryIn} seconds");
                     } else {
-                        Log.Debug($"{Thread.Name}: Obtained {newDeviceInfo.Length} devices from {Host}:{Port}");
+                        Log.Debug($"{Thread.Name}: Obtained {newDevicesInfo.Length} devices from {Host}:{Port}");
 
-                        var newDevicesById = new Dictionary<string, YoLinkDevice>();
-                        foreach (var newDevice in newDeviceInfo) {
-                            newDevicesById.Add(newDevice.DeviceId, YoLinkDevice.Create(NetId, newDevice));
+                        var newDeviceInfoById = new Dictionary<string, YoLinkDeviceInformation>();
+                        foreach (var newDeviceInfo in newDevicesInfo) {
+                            newDeviceInfoById.Add(newDeviceInfo.DeviceId, newDeviceInfo);
                         }
 
                         // remove old devices
                         var curKeys = DevicesById.Keys;
                         foreach (var key in curKeys) {
-                            if (!newDevicesById.ContainsKey(key)) {
-                                if (DevicesById.TryRemove(key, out _)) {
-                                    Log.Information($"{Thread.Name}: Removed device {key}");
+                            if (!newDeviceInfoById.ContainsKey(key)) {
+                                if (DevicesById.TryRemove(key, out var oldDevice)) {
+                                    Log.Information($"{Thread.Name}: Removed device {oldDevice}");
                                 }
                             }
                         }
 
                         // update existing devices
                         foreach (var curDeviceEntry in DevicesById) {
-                            if (newDevicesById.TryGetValue(curDeviceEntry.Key, out var newDevice)) {
-                                curDeviceEntry.Value.UpdateInformation(newDevice.Information);
-                                Log.Information($"{Thread.Name}: Updated device {curDeviceEntry.Key}");
+                            if (newDeviceInfoById.TryGetValue(curDeviceEntry.Key, out var newDeviceInfo)) {
+                                if (curDeviceEntry.Value.UpdateInformation(newDeviceInfo)) {
+                                    Log.Information($"{Thread.Name}: Updated device {curDeviceEntry.Value}");
+                                } else {
+                                    Log.Debug($"{Thread.Name}: No update to device {curDeviceEntry.Value}");
+                                }
                             }
                         }
 
                         // add new devices
-                        foreach (var newDeviceEntry in newDevicesById) {
-                            if (!DevicesById.ContainsKey(newDeviceEntry.Key)) {
-                                if (DevicesById.TryAdd(newDeviceEntry.Key, newDeviceEntry.Value)) {
-                                    Log.Information($"{Thread.Name}: Added device {newDeviceEntry.Key}");
+                        foreach (var newDeviceInfoEntry in newDeviceInfoById) {
+                            if (!DevicesById.ContainsKey(newDeviceInfoEntry.Key)) {
+                                var newDeviceEntry = YoLinkDevice.Create(NetId, newDeviceInfoEntry.Value);
+                                if (DevicesById.TryAdd(newDeviceEntry.DeviceId, newDeviceEntry)) {
+                                    Log.Information($"{Thread.Name}: Added device {newDeviceEntry}");
                                 }
                             }
                         }
@@ -163,13 +167,17 @@ internal sealed class YoLinkApiThread {
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         request.Content = JsonContent.Create(new { method = "Home.getDeviceList" });
 
-        using var response = await HttpClient.SendAsync(request).ConfigureAwait(false);
-        if (response.IsSuccessStatusCode) {
-            using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-            using var json = await JsonDocument.ParseAsync(stream);
-            return JsonSerializer.Deserialize<YoLinkDeviceInformation[]>(
-                json.RootElement.GetProperty("data").GetProperty("devices").GetRawText(),
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+        try {
+            using var response = await HttpClient.SendAsync(request).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode) {
+                using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+                using var json = await JsonDocument.ParseAsync(stream);
+                return JsonSerializer.Deserialize<YoLinkDeviceInformation[]>(
+                    json.RootElement.GetProperty("data").GetProperty("devices").GetRawText(),
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+            }
+        } catch (Exception ex) {
+            Log.Error($"{Thread.Name}: {ex.Message}");
         }
 
         return null;

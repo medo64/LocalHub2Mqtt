@@ -6,24 +6,59 @@ using System.Text.Json;
 using MQTTnet;
 using Serilog;
 
-[DebuggerDisplay("{Information.Type}")]
+[DebuggerDisplay("{Information.DeviceId} {Information.Name} ({Information.Type})")]
+/// <summary>
+/// Base device class.
+/// </summary>
 internal abstract class YoLinkDevice {
 
-    public YoLinkDevice(string netId, YoLinkDeviceInformation information) {
+    /// <summary>
+    /// Create new instance.
+    /// </summary>
+    /// <param name="netId">Network ID.</param>
+    /// <param name="information">Device information.</param>
+    protected YoLinkDevice(string netId, YoLinkDeviceInformation information) {
         NetId = netId;
         Information = information;
     }
 
-    public string NetId { get; private set; }
-    public string DeviceId { get { return Information.DeviceId; } }
-    public YoLinkDeviceInformation Information { get; private set; }
 
+    /// <summary>
+    /// Gets network ID.
+    /// </summary>
+    protected string NetId { get; }
+
+    /// <summary>
+    /// Gets device information
+    /// </summary>
+    protected YoLinkDeviceInformation Information { get; private set; }
+
+
+    /// <summary>
+    /// Gets device ID.
+    /// </summary>
+    public string DeviceId { get { return Information.DeviceId; } }
+
+    /// <summary>
+    /// Gets signal strength.
+    /// </summary>
     public int? LoraSignalStrength { get; private set; }
+
+    /// <summary>
+    /// Gets if device had a state update.
+    /// </summary>
     public bool HadStateUpdate { get; private set; }
 
-
-    public void UpdateInformation(YoLinkDeviceInformation information) {
-        Information = information;
+    /// <summary>
+    /// Updates device information.
+    /// </summary>
+    /// <param name="information">Device information.</param>
+    public bool UpdateInformation(YoLinkDeviceInformation information) {
+        if (!Information.Equals(information)) {
+            Information = information;
+            return true;
+        }
+        return false;
     }
 
     public virtual void UpdateState(JsonDocument jsonDocument) {
@@ -35,7 +70,12 @@ internal abstract class YoLinkDevice {
         }
     }
 
-
+    /// <summary>
+    /// Creates a device class.
+    /// </summary>
+    /// <param name="netId">Network ID.</param>
+    /// <param name="information">Device information.</param>
+    /// <returns></returns>
     public static YoLinkDevice Create(string netId, YoLinkDeviceInformation information) {
         return information.Type switch {
             "DoorSensor" => new YoLinkDoorSensorDevice(netId, information),
@@ -45,6 +85,17 @@ internal abstract class YoLinkDevice {
         };
     }
 
+    /// <summary>
+    /// Request state update from device.
+    /// </summary>
+    /// <param name="mqttClient">MQTT client.</param>
     public abstract void RequestStateUpdate(IMqttClient? mqttClient);
+
+    /// <summary>
+    /// Returns string representation.
+    /// </summary>
+    public override string ToString() {
+        return Information.DeviceId + " " + Information.Name + " (" + Information.Type + ")";
+    }
 
 }
