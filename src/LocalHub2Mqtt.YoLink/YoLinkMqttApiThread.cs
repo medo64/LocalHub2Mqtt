@@ -1,6 +1,7 @@
 namespace LocalHub2Mqtt;
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.Http;
@@ -14,20 +15,18 @@ using MQTTnet;
 using MQTTnet.Protocol;
 using Serilog;
 
-internal sealed class YoLinkMqttThread {
+internal sealed class YoLinkMqttApiThread {
 
-    public YoLinkMqttThread(string host, string user, string password, string netId) {
+    public YoLinkMqttApiThread(string host, string user, string password, string netId) {
         Host = host;
         User = user;
         Password = password;
         NetId = netId;
 
         Thread = new Thread(Run) {
-            Name = "YolinkMqtt",
+            Name = "YoLinkMqttApi",
             IsBackground = true,
         };
-
-        Thread.Start();
     }
 
     private readonly string Host;
@@ -38,14 +37,48 @@ internal sealed class YoLinkMqttThread {
 
     private readonly Thread Thread;
     private CancellationTokenSource CancellationSource = new();
+    private readonly Lock SyncRoot = new();
 
     private IMqttClient? MqttClient;
-    public event Action<ReportMessageReceivedEventArgs>? ReportMessageReceived;
+    private readonly ConcurrentQueue<YoLinkMqttMessageEventArgs> PublishQueue = [];  // TODO: make it so it doesn't queue duplicates
+
+    /// <summary>
+    /// Event raised every time message is received.
+    /// </summary>
+    public event Action<YoLinkMqttMessageEventArgs>? MessageReceived;
 
 
+    /// <summary>
+    /// Starts thread.
+    /// </summary>
+    public void Start() {
+        Thread.Start();
+    }
+
+    /// <summary>
+    /// Stops thread.
+    /// </summary>
     public void Stop() {
         CancellationSource.Cancel();
     }
+
+    /// <summary>
+    /// Gets if the connection is active.
+    /// </summary>
+    public bool IsConnected {
+        get { lock (SyncRoot) { return field; } }
+        private set { lock (SyncRoot) { field = value; } }
+    }
+
+    /// <summary>
+    /// Enqueues publish message.
+    /// </summary>
+    /// <param name="message">Message to send.</param>
+    public void EnqueuePublish(YoLinkMqttMessageEventArgs message) {
+        PublishQueue.Enqueue(message);  // TODO: TryEnqueue and check for duplicates
+        Log.Verbose($"{nameof(YoLinkMqttApiThread)}: Enqueued {message.Topic} ({PublishQueue.Count} messages in publish queue)");
+    }
+
 
     private async void Run() {
         Log.Debug($"{Thread.Name}: Started");
@@ -69,6 +102,7 @@ internal sealed class YoLinkMqttThread {
                     .Build();
                 var connectResult = await mqttClient.ConnectAsync(mqttOptions).ConfigureAwait(false);
                 if (connectResult.ResultCode != MqttClientConnectResultCode.Success) {
+                    IsConnected = true;  // TODO: do retries and other stuff
                     mqttClientRetryIn = Math.Min(Math.Max(mqttClientRetryIn * 2, 1), 60);
                     mqttClientRetryTimer.Restart();
                     Log.Debug($"{Thread.Name}: Failed to connect to {Host}:{Port} due to {connectResult}, retrying in {mqttClientRetryIn} seconds");
@@ -89,18 +123,9 @@ internal sealed class YoLinkMqttThread {
                         ).ConfigureAwait(false);
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
-                        var topic = e.ApplicationMessage.Topic;
-#if DEBUG
-                        var json = Encoding.UTF8.GetString(e.ApplicationMessage.Payload);
-                        Log.Verbose($"{Thread.Name}: Received topic {topic} {json}");
-#else
-                        Log.Verbose($"{Thread.Name}: Received topic {topic}");
-#endif
-
-                        if (topic.EndsWith("/report") || topic.EndsWith("/response")) {
-                            var args = new ReportMessageReceivedEventArgs(topic, e.ApplicationMessage.Payload);
-                            ReportMessageReceived?.Invoke(args);
-                        }
+                        var args = new YoLinkMqttMessageEventArgs(e.ApplicationMessage);
+                        Log.Verbose($"{Thread.Name}: Received topic {args.Topic} {args.Payload}");
+                        MessageReceived?.Invoke(args);
 
                         return Task.CompletedTask;
                     };
@@ -108,14 +133,23 @@ internal sealed class YoLinkMqttThread {
                 }
             }
 
+            // request updates as needed
+            if (MqttClient != null) {
+                while (PublishQueue.TryDequeue(out var messageArgs)) {
+                    var message = new MqttApplicationMessageBuilder()
+                        .WithTopic(messageArgs.Topic)
+                        .WithPayload(messageArgs.Payload)
+                        .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
+                        .Build();
+                    MqttClient.PublishAsync(message).ConfigureAwait(false).GetAwaiter().GetResult();
+                }
+            }
+
+            // done
             Thread.Sleep(200);
         }
 
         Log.Debug($"{Thread.Name}: Stopped");
-    }
-
-    public void RequestStateUpdate(YoLinkDevice device) {
-        device.RequestStateUpdate(MqttClient);
     }
 
 }

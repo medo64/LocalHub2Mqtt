@@ -42,7 +42,7 @@
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
   </ItemGroup>
 
-      <ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../LocalHub2Mqtt.YoLink/LocalHub2Mqtt.YoLink.csproj" />
   </ItemGroup>
 

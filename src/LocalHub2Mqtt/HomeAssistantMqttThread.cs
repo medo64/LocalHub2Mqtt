@@ -86,8 +86,4 @@ internal sealed class HomeAssistantMqttThread {
         Log.Debug($"{Thread.Name}: Stopped");
     }
 
-    public void RequestStateUpdate(YoLinkDevice device) {
-        device.RequestStateUpdate(MqttClient);
-    }
-
 }

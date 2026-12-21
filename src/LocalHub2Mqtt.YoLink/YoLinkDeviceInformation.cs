@@ -3,7 +3,7 @@ namespace LocalHub2Mqtt;
 /// <summary>
 /// Basic device Information.
 /// </summary>
-public record YoLinkDeviceInformation {
+internal record YoLinkDeviceInformation {
 
     /// <summary>
     /// Gets device ID.
@@ -23,10 +23,18 @@ public record YoLinkDeviceInformation {
     /// <summary>
     /// Gets device type.
     /// </summary>
-    public string Type { get;  set;} = "";
+    public string Type { get; set; } = "";
 
     /// <summary>
     /// Gets device EUI.
     /// </summary>
     public string AppEui { get; set; } = "";
+
+    /// <summary>
+    /// Returns string representation of the device information.
+    /// Used for logging only.
+    /// </summary>
+    public override string ToString() {
+        return DeviceId + " " + Name + " (" + Type + ")";
+    }
 }

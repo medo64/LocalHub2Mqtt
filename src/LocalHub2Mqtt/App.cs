@@ -3,6 +3,7 @@ namespace LocalHub2Mqtt;
 using System;
 using System.CommandLine;
 using System.ComponentModel.Design.Serialization;
+using System.Formats.Asn1;
 using System.Globalization;
 using System.Net;
 using System.Reflection;
@@ -129,10 +130,13 @@ internal static class App {
             Log.Debug($"HA_MQTT_PASSWORD=...");
         }
 
-        var engine = new Engine(localhubIp, localhubNet, localhubClient, localhubSecret, mqttIp, mqttUserName, mqttPassword);
+        using var engine = new Engine(localhubIp.ToString(), localhubNet, localhubClient, localhubSecret, mqttIp, mqttUserName, mqttPassword);
         engine.Start();
 
-        Console.CancelKeyPress += (sender, e) => { Log.Fatal("Ctrl+C received"); };
+        Console.CancelKeyPress += (sender, e) => {
+            Log.Fatal("Ctrl+C received");
+            engine.Stop();
+        };
         while (true) { Thread.Sleep(1000); }
     }
 
