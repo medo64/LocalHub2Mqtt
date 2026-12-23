@@ -33,6 +33,16 @@ public abstract class YoLinkDevice {
     public string DeviceId { get { return Information.DeviceId; } }
 
     /// <summary>
+    /// Gets device name.
+    /// </summary>
+    public string DeviceName { get { return Information.Name; } }
+
+    /// <summary>
+    /// Gets device type.
+    /// </summary>
+    public string DeviceType { get { return Information.Type; } }
+
+    /// <summary>
     /// Gets signal strength.
     /// </summary>
     public int? LoraSignalStrength { get; private set; }

@@ -3,11 +3,7 @@ namespace LocalHub2Mqtt;
 /// <summary>
 /// Door state.
 /// </summary>
-public enum YoLinkDoorState {
-    /// <summary>
-    /// Unknown door state.
-    /// </summary>
-    Unknown = 0,
+public enum DoorState {
 
     /// <summary>
     /// Door is closed.

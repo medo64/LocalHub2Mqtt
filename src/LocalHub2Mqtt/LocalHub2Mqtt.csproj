@@ -36,13 +36,14 @@
 
   <ItemGroup>
     <PackageReference Include="System.CommandLine" Version="3.0.0" />
-    <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
     <PackageReference Include="Serilog" Version="4.4.2" />
     <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.1" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../LocalHub2Mqtt.Common/LocalHub2Mqtt.Common.csproj" />
+    <ProjectReference Include="../LocalHub2Mqtt.HAMqtt/LocalHub2Mqtt.HAMqtt.csproj" />
     <ProjectReference Include="../LocalHub2Mqtt.YoLink/LocalHub2Mqtt.YoLink.csproj" />
   </ItemGroup>
 

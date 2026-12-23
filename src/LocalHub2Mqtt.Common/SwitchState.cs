@@ -3,11 +3,7 @@ namespace LocalHub2Mqtt;
 /// <summary>
 /// Switch state.
 /// </summary>
-public enum YoLinkSwitchState {
-    /// <summary>
-    /// Unknown switch state.
-    /// </summary>
-    Unknown = 0,
+public enum SwitchState {
 
     /// <summary>
     /// Switch is off.

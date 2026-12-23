@@ -4,9 +4,11 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +33,7 @@ internal sealed class YoLinkHttpApiThread {
     private readonly string ClientSecret;
 
     private readonly Thread Thread;
-    private CancellationTokenSource CancellationSource = new();
+    private readonly CancellationTokenSource CancellationSource = new();
     private readonly Lock SyncRoot = new();
     private readonly HttpClient HttpClient = new();
 
@@ -209,6 +211,13 @@ internal sealed class YoLinkHttpApiThread {
             if (response.IsSuccessStatusCode) {
                 using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
                 using var json = await JsonDocument.ParseAsync(stream);
+#if DEBUG
+                using var memoryStream = new MemoryStream();
+                using (var utf8stream = new Utf8JsonWriter(memoryStream)) {
+                    json.WriteTo(utf8stream);
+                }
+                Log.Verbose($"{Thread.Name}: Received JSON {Encoding.UTF8.GetString(memoryStream.ToArray())}");
+#endif
                 return JsonSerializer.Deserialize<YoLinkDeviceInformation[]>(
                     json.RootElement.GetProperty("data").GetProperty("devices").GetRawText(),
                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];

@@ -5,11 +5,12 @@ using System.Diagnostics;
 using System.Text.Json;
 using MQTTnet;
 using Serilog;
+using LocalHub2Mqtt;
 
 /// <summary>
 /// Door sensor.
 /// </summary>
-public sealed class YoLinkDoorSensorDevice : YoLinkDevice {
+public sealed class YoLinkDoorSensorDevice : YoLinkDevice, IDoorState {
 
     internal YoLinkDoorSensorDevice(YoLinkDeviceInformation information)
         : base(information) {
@@ -19,7 +20,7 @@ public sealed class YoLinkDoorSensorDevice : YoLinkDevice {
     /// <summary>
     /// Gets state of door.
     /// </summary>
-    public YoLinkDoorState DoorState { get; private set; } = YoLinkDoorState.Unknown;
+    public DoorState? State { get; private set; } = null;
 
 
     /// <summary>
@@ -39,15 +40,15 @@ public sealed class YoLinkDoorSensorDevice : YoLinkDevice {
         }
 
         var jsonState = JsonHelpers.GetString(jsonDocument, "data", "state", "state");
-        var newDoorState = jsonState switch {
-            "open" => YoLinkDoorState.Open,
-            "closed" => YoLinkDoorState.Closed,
-            _ => YoLinkDoorState.Unknown,
+        var newState = jsonState switch {
+            "open" => DoorState.Open,
+            "closed" => DoorState.Closed,
+            _ => default(DoorState?),
         };
 
-        if ((newDoorState != YoLinkDoorState.Unknown) && (DoorState != newDoorState)) {
-            DoorState = newDoorState;
-            Log.Information($"DoorSensor device {Information.DeviceId} state is {DoorState}");
+        if ((newState != null) && (State != newState)) {
+            State = newState;
+            Log.Information($"DoorSensor device {Information.DeviceId} state is {State}");
         }
 
         return base.UpdateState(message);

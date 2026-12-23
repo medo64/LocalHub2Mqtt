@@ -5,11 +5,12 @@ using System.Diagnostics;
 using System.Text.Json;
 using MQTTnet;
 using Serilog;
+using LocalHub2Mqtt;
 
 /// <summary>
 /// Switch device.
 /// </summary>
-public sealed class YoLinkSwitchDevice : YoLinkDevice {
+public sealed class YoLinkSwitchDevice : YoLinkDevice, ISwitchState {
 
     internal YoLinkSwitchDevice(YoLinkDeviceInformation information)
         : base(information) {
@@ -19,7 +20,7 @@ public sealed class YoLinkSwitchDevice : YoLinkDevice {
     /// <summary>
     /// Gets switch state.
     /// </summary>
-    public YoLinkSwitchState SwitchState { get; private set; } = YoLinkSwitchState.Unknown;
+    public SwitchState? State { get; private set; } = null;
 
 
     /// <summary>
@@ -39,15 +40,15 @@ public sealed class YoLinkSwitchDevice : YoLinkDevice {
         }
 
         var jsonState = JsonHelpers.GetString(jsonDocument, "data", "state");
-        var newSwitchState = jsonState switch {
-            "open" => YoLinkSwitchState.On,
-            "closed" => YoLinkSwitchState.Off,
-            _ => YoLinkSwitchState.Unknown,
+        var newState = jsonState switch {
+            "open" => LocalHub2Mqtt.SwitchState.On,
+            "closed" => LocalHub2Mqtt.SwitchState.Off,
+            _ => default(SwitchState?),
         };
 
-        if ((newSwitchState != YoLinkSwitchState.Unknown) && (SwitchState != newSwitchState)) {
-            SwitchState = newSwitchState;
-            Log.Information($"Switch device {Information.DeviceId} state is {SwitchState}");
+        if ((newState != null) && (State != newState)) {
+            State = newState;
+            Log.Information($"Switch device {Information.DeviceId} state is {State}");
         }
 
         return base.UpdateState(message);

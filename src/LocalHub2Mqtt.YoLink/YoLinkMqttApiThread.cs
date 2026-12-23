@@ -36,7 +36,7 @@ internal sealed class YoLinkMqttApiThread {
     private readonly string NetId;
 
     private readonly Thread Thread;
-    private CancellationTokenSource CancellationSource = new();
+    private readonly CancellationTokenSource CancellationSource = new();
     private readonly Lock SyncRoot = new();
 
     private IMqttClient? MqttClient;
@@ -102,25 +102,17 @@ internal sealed class YoLinkMqttApiThread {
                     .Build();
                 var connectResult = await mqttClient.ConnectAsync(mqttOptions).ConfigureAwait(false);
                 if (connectResult.ResultCode != MqttClientConnectResultCode.Success) {
-                    IsConnected = true;  // TODO: do retries and other stuff
                     mqttClientRetryIn = Math.Min(Math.Max(mqttClientRetryIn * 2, 1), 60);
                     mqttClientRetryTimer.Restart();
                     Log.Debug($"{Thread.Name}: Failed to connect to {Host}:{Port} due to {connectResult}, retrying in {mqttClientRetryIn} seconds");
                 } else {
+                    IsConnected = true;  // TODO: do retries and other stuff
+
                     MqttClient = mqttClient;
                     mqttClientRetryTimer.Stop();
                     mqttClientRetryTimer.Reset();
                     mqttClientRetryIn = 0;
                     Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
-
-                    var topic = $"ylsubnet/{NetId}/#";
-                    Log.Debug($"{Thread.Name}: Subscribing to {topic} at {Host}:{Port}");
-                    await MqttClient.SubscribeAsync(
-                        new MqttTopicFilterBuilder()
-                            .WithTopic(topic)
-                            .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
-                            .Build()
-                        ).ConfigureAwait(false);
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
                         var args = new YoLinkMqttMessageEventArgs(e.ApplicationMessage);
@@ -130,11 +122,19 @@ internal sealed class YoLinkMqttApiThread {
                         return Task.CompletedTask;
                     };
 
+                    var topicFilter = $"ylsubnet/{NetId}/#";
+                    Log.Debug($"{Thread.Name}: Subscribing to {topicFilter} at {Host}:{Port}");
+                    await MqttClient.SubscribeAsync(
+                        new MqttTopicFilterBuilder()
+                            .WithTopic(topicFilter)
+                            .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
+                            .Build()
+                        ).ConfigureAwait(false);
                 }
             }
 
             // request updates as needed
-            if (MqttClient != null) {
+            if ((MqttClient != null) && MqttClient.IsConnected) {
                 while (PublishQueue.TryDequeue(out var messageArgs)) {
                     var message = new MqttApplicationMessageBuilder()
                         .WithTopic(messageArgs.Topic)

@@ -42,9 +42,9 @@ public sealed class YoLinkConnection : IDisposable {
     private readonly YoLinkHttpApiThread HttpApiThread;
     private readonly YoLinkMqttApiThread MqttApiThread;
     private readonly Thread Thread;
-    private CancellationTokenSource CancellationSource = new();
+    private readonly CancellationTokenSource CancellationSource = new();
 
-    private ConcurrentDictionary<string, YoLinkDevice> DevicesById = new ConcurrentDictionary<string, YoLinkDevice>(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, YoLinkDevice> DevicesById = new ConcurrentDictionary<string, YoLinkDevice>(StringComparer.OrdinalIgnoreCase);
 
     private bool? IsAlive;
 
@@ -90,22 +90,22 @@ public sealed class YoLinkConnection : IDisposable {
     /// <summary>
     /// Event triggered when device has been added.
     /// </summary>
-    public static event Action<YoLinkDeviceEventArgs>? DeviceAdded;
+    public event Action<YoLinkDeviceEventArgs>? DeviceAdded;
 
     /// <summary>
     /// Event triggered when device has been removed.
     /// </summary>
-    public static event Action<YoLinkDeviceEventArgs>? DeviceRemoved;
+    public event Action<YoLinkDeviceEventArgs>? DeviceRemoved;
 
     /// <summary>
     /// Event triggered when device has been updated.
     /// </summary>
-    public static event Action<YoLinkDeviceEventArgs>? DeviceUpdated;
+    public event Action<YoLinkDeviceEventArgs>? DeviceUpdated;
 
     /// <summary>
     /// Event triggered when device state has been updated.
     /// </summary>
-    public static event Action<YoLinkDeviceEventArgs>? DeviceStateUpdated;
+    public event Action<YoLinkDeviceEventArgs>? DeviceStateUpdated;
 
 
     private async void Run() {

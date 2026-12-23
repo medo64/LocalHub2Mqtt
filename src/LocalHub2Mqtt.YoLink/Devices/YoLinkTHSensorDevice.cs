@@ -9,7 +9,7 @@ using Serilog;
 /// <summary>
 /// Temperature and humidity sensor.
 /// </summary>
-public sealed class YoLinkTHSensorDevice : YoLinkDevice {
+public sealed class YoLinkTHSensorDevice : YoLinkDevice, ITemperature, IHumidity {
 
     /// <summary>
     /// Creates a new instance.

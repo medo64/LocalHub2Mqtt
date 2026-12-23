@@ -39,4 +39,8 @@
     <PackageReference Include="Serilog" Version="4.4.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../LocalHub2Mqtt.Common/LocalHub2Mqtt.Common.csproj" />
+  </ItemGroup>
+
 </Project>
