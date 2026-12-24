@@ -48,32 +48,26 @@ internal sealed class Engine : IDisposable {
     }
 
 
-    private readonly ConcurrentDictionary<string, HAMqttDevice?> DevicesById = new ConcurrentDictionary<string, HAMqttDevice?>(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, Device?> DevicesById = new(StringComparer.OrdinalIgnoreCase);
 
-    private void OnYLDeviceAdded(YoLinkDeviceEventArgs e) {
-        var deviceInfo = new HAMqttDeviceInformation(e.Device.DeviceId, e.Device.DeviceName, "YoLink", e.Device.DeviceType);
-        var newDevice = e.Device switch {
-            YoLinkDoorSensorDevice => null,  // TODO
-            YoLinkSwitchDevice => null,  // TODO
-            YoLinkTHSensorDevice => new HAMqttTHSensorDevice(deviceInfo),
-            _ => null,
-        };
-        if (newDevice != null) {
-            HAConnection.AddDevice(e.Device.DeviceId, newDevice);
-            DevicesById.TryAdd(e.Device.DeviceId, newDevice);
+    private void OnYLDeviceAdded(DeviceEventArgs e) {
+        if (DevicesById.TryAdd(e.ID, e.Device)) {
+            HAConnection.AddDevice(e.Device);
+            // TODO publish in HA
         }
     }
 
-    private void OnYLDeviceRemoved(YoLinkDeviceEventArgs e) {
-        HAConnection.RemoveDevice(e.Device.DeviceId);
-        DevicesById.TryRemove(e.Device.DeviceId, out _);
+    private void OnYLDeviceRemoved(DeviceEventArgs e) {
+        if (DevicesById.TryRemove(e.ID, out _)) {
+            // TODO: remove from HA
+        }
     }
 
-    private void OnYLDeviceUpdated(YoLinkDeviceEventArgs e) {
+    private void OnYLDeviceUpdated(DeviceEventArgs e) {
     }
 
-    private void OnYLDeviceStateUpdated(YoLinkDeviceEventArgs e) {
-        if (DevicesById.TryGetValue(e.Device.DeviceId, out var device)) {
+    private void OnYLDeviceStateUpdated(DeviceEventArgs e) {
+        if (DevicesById.TryGetValue(e.ID, out var device)) {
             // TODO: Update device
         }
     }

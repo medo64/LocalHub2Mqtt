@@ -38,7 +38,7 @@ internal sealed class YoLinkHttpApiThread {
     private readonly HttpClient HttpClient = new();
 
     private string? AccessToken;
-    private Dictionary<string, YoLinkDeviceInformation> DeviceInfoById = new Dictionary<string, YoLinkDeviceInformation>(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, YoLinkDeviceInformationJson> DeviceInfoById = new Dictionary<string, YoLinkDeviceInformationJson>(StringComparer.OrdinalIgnoreCase);
 
 
     /// <summary>
@@ -112,16 +112,16 @@ internal sealed class YoLinkHttpApiThread {
             if (AccessToken != null) {
                 if (devicesRetryTimer.IsRunning && (devicesRetryTimer.Elapsed.TotalSeconds >= devicesRetryIn)) {
                     Log.Verbose($"{Thread.Name}: Obtaining device list from {Host}:{Port}");
-                    var newDevices = await RetrieveDevices(AccessToken);
-                    if (newDevices == null) {
+                    var newDevicesInfo = await RetrieveDeviceInfo(AccessToken);
+                    if (newDevicesInfo == null) {
                         devicesRetryIn = Math.Min(Math.Max(devicesRetryIn * 2, 1), 60);
                         devicesRetryTimer.Restart();
                         Log.Debug($"{Thread.Name}: Failed to retrieve devices, retrying in {devicesRetryIn} seconds");
                     } else {
-                        Log.Debug($"{Thread.Name}: Found {newDevices.Length} devices from {Host}:{Port}");
+                        Log.Debug($"{Thread.Name}: Found {newDevicesInfo.Length} devices from {Host}:{Port}");
 
-                        var newDeviceInfoById = new Dictionary<string, YoLinkDeviceInformation>();
-                        foreach (var newDeviceInfo in newDevices) {
+                        var newDeviceInfoById = new Dictionary<string, YoLinkDeviceInformationJson>();
+                        foreach (var newDeviceInfo in newDevicesInfo) {
                             newDeviceInfoById.Add(newDeviceInfo.DeviceId, newDeviceInfo);
                         }
 
@@ -131,7 +131,7 @@ internal sealed class YoLinkHttpApiThread {
                             if (!newDeviceInfoById.ContainsKey(key)) {
                                 if (DeviceInfoById.Remove(key, out var oldDeviceInfo)) {
                                     Log.Debug($"{Thread.Name}: Removed device information {oldDeviceInfo}");
-                                    DeviceInformationRemoved?.Invoke(new YoLinkDeviceInformationEventArgs(oldDeviceInfo));
+                                    DeviceInformationRemoved?.Invoke(new YoLinkDeviceInformationEventArgs(oldDeviceInfo.AsYoLinkDeviceInformation()));
                                 }
                             }
                         }
@@ -143,7 +143,7 @@ internal sealed class YoLinkHttpApiThread {
                                 if (!curDeviceInfo.Equals(newDeviceInfo)) {
                                     DeviceInfoById[curDeviceEntry.Key] = newDeviceInfo;
                                     Log.Debug($"{Thread.Name}: Updated device information {curDeviceEntry.Value}");
-                                    DeviceInformationUpdated?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo));
+                                    DeviceInformationUpdated?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo.AsYoLinkDeviceInformation()));
                                 } else {
                                     Log.Debug($"{Thread.Name}: No update to device {curDeviceEntry.Value}");
                                 }
@@ -156,7 +156,7 @@ internal sealed class YoLinkHttpApiThread {
                             if (!DeviceInfoById.ContainsKey(newDeviceInfoEntry.Key)) {
                                 DeviceInfoById.Add(newDeviceInfo.DeviceId, newDeviceInfo);
                                 Log.Debug($"{Thread.Name}: Added device information {newDeviceInfo}");
-                                DeviceInformationAdded?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo));
+                                DeviceInformationAdded?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo.AsYoLinkDeviceInformation()));
                             }
                         }
 
@@ -199,7 +199,7 @@ internal sealed class YoLinkHttpApiThread {
         return null;
     }
 
-    private async Task<YoLinkDeviceInformation[]?> RetrieveDevices(string accessToken) {
+    private async Task<YoLinkDeviceInformationJson[]?> RetrieveDeviceInfo(string accessToken) {
         var url = $"http://{Host}:1080/open/yolink/v2/api";
 
         using var request = new HttpRequestMessage(HttpMethod.Post, url);
@@ -218,7 +218,7 @@ internal sealed class YoLinkHttpApiThread {
                 }
                 Log.Verbose($"{Thread.Name}: Received JSON {Encoding.UTF8.GetString(memoryStream.ToArray())}");
 #endif
-                return JsonSerializer.Deserialize<YoLinkDeviceInformation[]>(
+                return JsonSerializer.Deserialize<YoLinkDeviceInformationJson[]>(
                     json.RootElement.GetProperty("data").GetProperty("devices").GetRawText(),
                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
             }

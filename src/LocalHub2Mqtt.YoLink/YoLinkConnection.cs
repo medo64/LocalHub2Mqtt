@@ -5,8 +5,8 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.Serialization;
 using System.Threading;
-using Microsoft.Extensions.Logging;
 using Serilog;
+using LocalHub2Mqtt;
 
 /// <summary>
 /// Connection to YoLink Local Hub.
@@ -26,7 +26,6 @@ public sealed class YoLinkConnection : IDisposable {
         HttpApiThread = new YoLinkHttpApiThread(host, clientId, clientSecret);
         HttpApiThread.DeviceInformationAdded += OnDeviceInformationAdded;
         HttpApiThread.DeviceInformationRemoved += OnDeviceInformationRemoved;
-        HttpApiThread.DeviceInformationUpdated += OnDeviceInformationUpdated;
 
         MqttApiThread = new YoLinkMqttApiThread(host, clientId, clientSecret, netId);
         MqttApiThread.MessageReceived += OnMqttMessageReceived;
@@ -44,7 +43,7 @@ public sealed class YoLinkConnection : IDisposable {
     private readonly Thread Thread;
     private readonly CancellationTokenSource CancellationSource = new();
 
-    private readonly ConcurrentDictionary<string, YoLinkDevice> DevicesById = new ConcurrentDictionary<string, YoLinkDevice>(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, Device> DevicesById = new ConcurrentDictionary<string, Device>(StringComparer.OrdinalIgnoreCase);
 
     private bool? IsAlive;
 
@@ -90,22 +89,22 @@ public sealed class YoLinkConnection : IDisposable {
     /// <summary>
     /// Event triggered when device has been added.
     /// </summary>
-    public event Action<YoLinkDeviceEventArgs>? DeviceAdded;
+    public event Action<DeviceEventArgs>? DeviceAdded;
 
     /// <summary>
     /// Event triggered when device has been removed.
     /// </summary>
-    public event Action<YoLinkDeviceEventArgs>? DeviceRemoved;
+    public event Action<DeviceEventArgs>? DeviceRemoved;
 
     /// <summary>
     /// Event triggered when device has been updated.
     /// </summary>
-    public event Action<YoLinkDeviceEventArgs>? DeviceUpdated;
+    public event Action<DeviceEventArgs>? DeviceUpdated;
 
     /// <summary>
     /// Event triggered when device state has been updated.
     /// </summary>
-    public event Action<YoLinkDeviceEventArgs>? DeviceStateUpdated;
+    public event Action<DeviceEventArgs>? DeviceStateUpdated;
 
 
     private async void Run() {
@@ -120,8 +119,7 @@ public sealed class YoLinkConnection : IDisposable {
                 foreach (var deviceEntry in DevicesById) {
                     var device = deviceEntry.Value;
                     if (device.LastStateUpdate.TotalSeconds > 60) {
-                        var mqttMessage = device.GetStateUpdateMqttMessage(NetId);
-                        if (mqttMessage != null) {
+                        foreach (var mqttMessage in device.ComposeYLStateUpdateMqttMessage(NetId)) {
                             MqttApiThread.EnqueuePublish(mqttMessage);
                         }
                     }
@@ -138,36 +136,30 @@ public sealed class YoLinkConnection : IDisposable {
 
 
     private void OnDeviceInformationAdded(YoLinkDeviceInformationEventArgs e) {
-        var newDevice = YoLinkDevice.Create(e.DeviceInformation);
-        DevicesById.TryAdd(newDevice.DeviceId, newDevice);
+        var newDevice = Device.Create(e.DeviceInformation);
+        DevicesById.TryAdd(newDevice.ID, newDevice);
         Log.Information($"{nameof(YoLinkConnection)}: Added device {newDevice}");
-        var mqttMessage = newDevice.GetStateUpdateMqttMessage(NetId);
-        if (mqttMessage != null) {
+        foreach (var mqttMessage in newDevice.ComposeYLStateUpdateMqttMessage(NetId)) {
             MqttApiThread.EnqueuePublish(mqttMessage);
         }
-        DeviceAdded?.Invoke(new YoLinkDeviceEventArgs(newDevice));
+        DeviceAdded?.Invoke(new DeviceEventArgs(newDevice));
     }
 
     private void OnDeviceInformationRemoved(YoLinkDeviceInformationEventArgs e) {
-        if (DevicesById.TryRemove(e.DeviceInformation.DeviceId, out var oldDevice)) {
+        if (DevicesById.TryRemove(e.ID, out var oldDevice)) {
             Log.Information($"{nameof(YoLinkConnection)}: Removed device {oldDevice}");
-            DeviceRemoved?.Invoke(new YoLinkDeviceEventArgs(oldDevice));
+            DeviceRemoved?.Invoke(new DeviceEventArgs(oldDevice));
         }
     }
 
-    private void OnDeviceInformationUpdated(YoLinkDeviceInformationEventArgs e) {
-        if (DevicesById.TryGetValue(e.DeviceInformation.DeviceId, out var curDevice)) {
-            curDevice.UpdateInformation(e.DeviceInformation);
-            Log.Information($"{nameof(YoLinkConnection)}: Updated device {curDevice}");
-            DeviceUpdated?.Invoke(new YoLinkDeviceEventArgs(curDevice));
-        }
-    }
+    private void OnMqttMessageReceived(MqttMessageEventArgs e) {
+        if (!"ylsubnet".Equals(e.GetTopicPart(0))) { return; }
+        var deviceId = e.GetTopicPart(2);
+        if (string.IsNullOrEmpty(deviceId)) { return; }
 
-    private void OnMqttMessageReceived(YoLinkMqttMessageEventArgs e) {
-        if (e.DeviceId is null) { return; }
-        if (DevicesById.TryGetValue(e.DeviceId, out var curDevice)) {
-            if (curDevice.UpdateState(e)) {
-                DeviceStateUpdated?.Invoke(new YoLinkDeviceEventArgs(curDevice));
+        if (DevicesById.TryGetValue(deviceId, out var curDevice)) {
+            if (curDevice.ProcessYLStateUpdate(e.Message)) {
+                DeviceStateUpdated?.Invoke(new DeviceEventArgs(curDevice));
             }
         }
     }

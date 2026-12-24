@@ -3,21 +3,28 @@ namespace LocalHub2Mqtt;
 using System;
 
 /// <summary>
-/// YoLink device event arguments.
+/// Device device event arguments.
 /// </summary>
-public sealed class YoLinkDeviceEventArgs : EventArgs {
+public sealed class DeviceEventArgs : EventArgs {
 
     /// <summary>
     /// Creates a new instance.
     /// </summary>
     /// <param name="device">Device.</param>
-    internal YoLinkDeviceEventArgs(YoLinkDevice device) {
+    public DeviceEventArgs(Device device) {
         Device = device;
     }
+
 
     /// <summary>
     /// Gets YoLink device.
     /// </summary>
-    public YoLinkDevice Device { get; }
+    public Device Device { get; }
+
+
+    /// <summary>
+    /// Gets device ID.
+    /// </summary>
+    public string ID { get { return Device.ID; } }
 
 }

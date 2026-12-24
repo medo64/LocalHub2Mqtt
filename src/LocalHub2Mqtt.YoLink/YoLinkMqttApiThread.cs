@@ -12,6 +12,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using MQTTnet;
+using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Protocol;
 using Serilog;
 
@@ -45,7 +46,7 @@ internal sealed class YoLinkMqttApiThread {
     /// <summary>
     /// Event raised every time message is received.
     /// </summary>
-    public event Action<YoLinkMqttMessageEventArgs>? MessageReceived;
+    public event Action<MqttMessageEventArgs>? MessageReceived;
 
 
     /// <summary>
@@ -115,7 +116,7 @@ internal sealed class YoLinkMqttApiThread {
                     Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
-                        var args = new YoLinkMqttMessageEventArgs(e.ApplicationMessage);
+                        var args = new MqttMessageEventArgs(new MqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload));
                         Log.Verbose($"{Thread.Name}: Received topic {args.Message.Topic} {args.Message.Payload}");
                         MessageReceived?.Invoke(args);
 
