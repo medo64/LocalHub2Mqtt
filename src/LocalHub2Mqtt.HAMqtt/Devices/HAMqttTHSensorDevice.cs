@@ -27,9 +27,9 @@ public sealed class HAMqttTHSensorDevice : HAMqttDevice {
     /// <summary>
     /// Returns JSON information for each sensor.
     /// </summary>
-    internal override HAMqttMessage[] GetSensorMqttMessage() {
+    internal override MqttMessage[] GetSensorMqttMessage() {
         return [
-            new HAMqttMessage($"homeassistant/sensor/{Information.UniqueIdentifierBase}/temperature/config",
+            new MqttMessage($"homeassistant/sensor/{Information.UniqueIdentifierBase}/temperature/config",
                 JsonSerializer.Serialize(new {
                     name = "Temperature",
                     unique_id = $"{Information.UniqueIdentifierBase}_temperature",
@@ -44,7 +44,7 @@ public sealed class HAMqttTHSensorDevice : HAMqttDevice {
                         model = Information.Model,
                     }
                 })),
-            new HAMqttMessage($"homeassistant/sensor/{Information.UniqueIdentifierBase}/humidity/config",
+            new MqttMessage($"homeassistant/sensor/{Information.UniqueIdentifierBase}/humidity/config",
                 JsonSerializer.Serialize(new {
                     name = "Humidity",
                     unique_id = $"{Information.UniqueIdentifierBase}_humidity",

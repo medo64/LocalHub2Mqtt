@@ -120,10 +120,9 @@ public sealed class YoLinkConnection : IDisposable {
                 foreach (var deviceEntry in DevicesById) {
                     var device = deviceEntry.Value;
                     if (device.LastStateUpdate.TotalSeconds > 60) {
-                        var payload = device.GetStateUpdatePayload();
-                        if (payload != null) {
-                            var messageArgs = YoLinkMqttMessageEventArgs.CreateRequest(NetId, device.DeviceId, payload);
-                            MqttApiThread.EnqueuePublish(messageArgs);
+                        var mqttMessage = device.GetStateUpdateMqttMessage(NetId);
+                        if (mqttMessage != null) {
+                            MqttApiThread.EnqueuePublish(mqttMessage);
                         }
                     }
                 }
@@ -142,10 +141,9 @@ public sealed class YoLinkConnection : IDisposable {
         var newDevice = YoLinkDevice.Create(e.DeviceInformation);
         DevicesById.TryAdd(newDevice.DeviceId, newDevice);
         Log.Information($"{nameof(YoLinkConnection)}: Added device {newDevice}");
-        var payload = newDevice.GetStateUpdatePayload();
-        if (payload != null) {
-            var messageArgs = YoLinkMqttMessageEventArgs.CreateRequest(NetId, newDevice.DeviceId, payload);
-            MqttApiThread.EnqueuePublish(messageArgs);
+        var mqttMessage = newDevice.GetStateUpdateMqttMessage(NetId);
+        if (mqttMessage != null) {
+            MqttApiThread.EnqueuePublish(mqttMessage);
         }
         DeviceAdded?.Invoke(new YoLinkDeviceEventArgs(newDevice));
     }

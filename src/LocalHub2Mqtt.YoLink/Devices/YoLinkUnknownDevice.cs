@@ -19,7 +19,8 @@ public sealed class YoLinkUnknownDevice : YoLinkDevice {
     /// <summary>
     /// Returns JSON payload for state update.
     /// </summary>
-    internal override string? GetStateUpdatePayload() {
+    /// <param name="netId">YoLink Net ID.</param>
+    internal override MqttMessage? GetStateUpdateMqttMessage(string netId) {
         return null;
     }
 

@@ -14,8 +14,7 @@ internal sealed class YoLinkMqttMessageEventArgs : EventArgs {
     /// <param name="topic">Topic.</param>
     /// <param name="payload">Payload.</param>
     public YoLinkMqttMessageEventArgs(MqttApplicationMessage message) {
-        Topic = message.Topic;
-        Payload = Encoding.UTF8.GetString(message.Payload);
+        Message = new MqttMessage(message.Topic, Encoding.UTF8.GetString(message.Payload));
 
         var topicParts = message.Topic.Split('/', StringSplitOptions.TrimEntries);
         if ((topicParts.Length == 4) && (topicParts[0].Equals("ylsubnet", StringComparison.Ordinal))) {
@@ -37,20 +36,14 @@ internal sealed class YoLinkMqttMessageEventArgs : EventArgs {
         DeviceId = deviceId;
         Kind = kind;
 
-        Topic = "ylsubnet/" + netId + "/" + deviceId + "/" + kind;
-        Payload = jsonPayload;
+        Message = new MqttMessage( "ylsubnet/" + netId + "/" + deviceId + "/" + kind, jsonPayload);
     }
 
 
     /// <summary>
-    /// Gets topic.
+    /// Gets message.
     /// </summary>
-    public string Topic { get; }
-
-    /// <summary>
-    /// Gets payload.
-    /// </summary>
-    public string Payload { get; }
+    public MqttMessage Message { get; }
 
 
     /// <summary>
@@ -76,7 +69,7 @@ internal sealed class YoLinkMqttMessageEventArgs : EventArgs {
         get {
             if (_payloadAsJsonDocument is null) {
                 try {
-                    _payloadAsJsonDocument = JsonDocument.Parse(Payload);
+                    _payloadAsJsonDocument = JsonDocument.Parse(Message.Payload);
                 } catch (JsonException) { }  // ignore that it will try parsing again on next access if error happens
             }
             return _payloadAsJsonDocument;

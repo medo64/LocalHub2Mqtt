@@ -17,10 +17,26 @@ public sealed class YoLinkSwitchDevice : YoLinkDevice, ISwitchState {
     }
 
 
+    #region ISwitchState
+
     /// <summary>
     /// Gets switch state.
     /// </summary>
-    public SwitchState? State { get; private set; } = null;
+    public SwitchState? SwitchState {
+        get;
+        set {
+            field = value;
+            SwitchStateUpdated?.Invoke(EventArgs.Empty);
+
+        }
+    }
+
+    /// <summary>
+    /// Raised when value updates.
+    /// </summary>
+    public event Action<EventArgs>? SwitchStateUpdated;
+
+    #endregion ISwitchState
 
 
     /// <summary>
@@ -46,9 +62,9 @@ public sealed class YoLinkSwitchDevice : YoLinkDevice, ISwitchState {
             _ => default(SwitchState?),
         };
 
-        if ((newState != null) && (State != newState)) {
-            State = newState;
-            Log.Information($"Switch device {Information.DeviceId} state is {State}");
+        if ((newState != null) && (SwitchState != newState)) {
+            SwitchState = newState;
+            Log.Information($"Switch device {Information.DeviceId} state is {SwitchState}");
         }
 
         return base.UpdateState(message);
@@ -57,15 +73,17 @@ public sealed class YoLinkSwitchDevice : YoLinkDevice, ISwitchState {
     /// <summary>
     /// Returns JSON payload for state update.
     /// </summary>
-    internal override string? GetStateUpdatePayload() {
-        return JsonSerializer.Serialize(new {
-            method = "Switch.getState",
-            targetDevice = DeviceId,
-            token = Information.Token,
-            msgid = Guid.CreateVersion7().ToString(),
-            time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            @params = new { }
-        });
+    /// <param name="netId">YoLink Net ID.</param>
+    internal override MqttMessage? GetStateUpdateMqttMessage(string netId) {
+        return new MqttMessage($"ylsubnet/{netId}/{DeviceId}/request",
+            JsonSerializer.Serialize(new {
+                method = "Switch.getState",
+                targetDevice = DeviceId,
+                token = Information.Token,
+                msgid = Guid.CreateVersion7().ToString(),
+                time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                @params = new { }
+            }));
     }
 
 }

@@ -112,7 +112,8 @@ public abstract class YoLinkDevice {
     /// <summary>
     /// Returns JSON payload for state update.
     /// </summary>
-    internal abstract string? GetStateUpdatePayload();
+    /// <param name="netId">YoLink Net ID.</param>
+    internal abstract MqttMessage? GetStateUpdateMqttMessage(string netId);
 
     /// <summary>
     /// Returns string representation.

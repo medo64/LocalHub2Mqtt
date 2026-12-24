@@ -40,7 +40,7 @@ internal sealed class YoLinkMqttApiThread {
     private readonly Lock SyncRoot = new();
 
     private IMqttClient? MqttClient;
-    private readonly ConcurrentQueue<YoLinkMqttMessageEventArgs> PublishQueue = [];  // TODO: make it so it doesn't queue duplicates
+    private readonly ConcurrentQueue<MqttMessage> PublishQueue = [];  // TODO: make it so it doesn't queue duplicates
 
     /// <summary>
     /// Event raised every time message is received.
@@ -74,7 +74,7 @@ internal sealed class YoLinkMqttApiThread {
     /// Enqueues publish message.
     /// </summary>
     /// <param name="message">Message to send.</param>
-    public void EnqueuePublish(YoLinkMqttMessageEventArgs message) {
+    public void EnqueuePublish(MqttMessage message) {
         PublishQueue.Enqueue(message);  // TODO: TryEnqueue and check for duplicates
         Log.Verbose($"{nameof(YoLinkMqttApiThread)}: Enqueued {message.Topic} ({PublishQueue.Count} messages in publish queue)");
     }
@@ -116,7 +116,7 @@ internal sealed class YoLinkMqttApiThread {
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
                         var args = new YoLinkMqttMessageEventArgs(e.ApplicationMessage);
-                        Log.Verbose($"{Thread.Name}: Received topic {args.Topic} {args.Payload}");
+                        Log.Verbose($"{Thread.Name}: Received topic {args.Message.Topic} {args.Message.Payload}");
                         MessageReceived?.Invoke(args);
 
                         return Task.CompletedTask;
@@ -135,10 +135,10 @@ internal sealed class YoLinkMqttApiThread {
 
             // request updates as needed
             if ((MqttClient != null) && MqttClient.IsConnected) {
-                while (PublishQueue.TryDequeue(out var messageArgs)) {
+                while (PublishQueue.TryDequeue(out var mqttMessage)) {
                     var message = new MqttApplicationMessageBuilder()
-                        .WithTopic(messageArgs.Topic)
-                        .WithPayload(messageArgs.Payload)
+                        .WithTopic(mqttMessage.Topic)
+                        .WithPayload(mqttMessage.Payload)
                         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
                     MqttClient.PublishAsync(message).ConfigureAwait(false).GetAwaiter().GetResult();

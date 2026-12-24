@@ -94,7 +94,7 @@ public sealed partial class HAMqttConnection : IDisposable {
     }
 
 
-    private ConcurrentQueue<HAMqttMessage> PublishQueue = [];
+    private ConcurrentQueue<MqttMessage> PublishQueue = [];
 
     private async void Run() {
         Log.Debug($"{Thread.Name}: Started");

@@ -1,9 +1,7 @@
 namespace LocalHub2Mqtt;
 
 using System;
-using System.Diagnostics;
 using System.Text.Json;
-using MQTTnet;
 using Serilog;
 
 /// <summary>
@@ -20,15 +18,45 @@ public sealed class YoLinkTHSensorDevice : YoLinkDevice, ITemperature, IHumidity
     }
 
 
+    #region ITemperature
+
     /// <summary>
     /// Gets temperature.
     /// </summary>
-    public double? Temperature { get; private set; } = null;
+    public double? Temperature {
+        get;
+        set {
+            field = value;
+            TemperatureUpdated?.Invoke(EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Raised when value updates.
+    /// </summary>
+    public event Action<EventArgs>? TemperatureUpdated;
+
+    #endregion ITemperature
+
+    #region IHumidity
 
     /// <summary>
     /// Gets humidity.
     /// </summary>
-    public double? Humidity { get; private set; } = null;
+    public double? Humidity {
+        get;
+        set {
+            field = value;
+            HumidityUpdated?.Invoke(EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Raised when value updates.
+    /// </summary>
+    public event Action<EventArgs>? HumidityUpdated;
+
+    #endregion IHumidity
 
 
     /// <summary>
@@ -65,15 +93,17 @@ public sealed class YoLinkTHSensorDevice : YoLinkDevice, ITemperature, IHumidity
     /// <summary>
     /// Returns JSON payload for state update.
     /// </summary>
-    internal override string? GetStateUpdatePayload() {
-        return JsonSerializer.Serialize(new {
-            method = "THSensor.getState",
-            targetDevice = DeviceId,
-            token = Information.Token,
-            msgid = Guid.CreateVersion7().ToString(),
-            time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            @params = new { }
-        });
+    /// <param name="netId">YoLink Net ID.</param>
+    internal override MqttMessage? GetStateUpdateMqttMessage(string netId) {
+        return new MqttMessage($"ylsubnet/{netId}/{DeviceId}/request",
+            JsonSerializer.Serialize(new {
+                method = "THSensor.getState",
+                targetDevice = DeviceId,
+                token = Information.Token,
+                msgid = Guid.CreateVersion7().ToString(),
+                time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                @params = new { }
+            }));
     }
 
 }

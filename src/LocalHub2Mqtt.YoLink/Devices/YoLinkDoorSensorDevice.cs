@@ -17,10 +17,25 @@ public sealed class YoLinkDoorSensorDevice : YoLinkDevice, IDoorState {
     }
 
 
+    #region IDoorState
+
     /// <summary>
     /// Gets state of door.
     /// </summary>
-    public DoorState? State { get; private set; } = null;
+    public DoorState? DoorState {
+        get;
+        set {
+            field = value;
+            DoorStateUpdated?.Invoke(EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Raised when value updates.
+    /// </summary>
+    public event Action<EventArgs>? DoorStateUpdated;
+
+    #endregion IDoorState
 
 
     /// <summary>
@@ -41,14 +56,14 @@ public sealed class YoLinkDoorSensorDevice : YoLinkDevice, IDoorState {
 
         var jsonState = JsonHelpers.GetString(jsonDocument, "data", "state", "state");
         var newState = jsonState switch {
-            "open" => DoorState.Open,
-            "closed" => DoorState.Closed,
+            "open" => LocalHub2Mqtt.DoorState.Open,
+            "closed" => LocalHub2Mqtt.DoorState.Closed,
             _ => default(DoorState?),
         };
 
-        if ((newState != null) && (State != newState)) {
-            State = newState;
-            Log.Information($"DoorSensor device {Information.DeviceId} state is {State}");
+        if ((newState != null) && (DoorState != newState)) {
+            DoorState = newState;
+            Log.Information($"DoorSensor device {Information.DeviceId} state is {DoorState}");
         }
 
         return base.UpdateState(message);
@@ -57,21 +72,17 @@ public sealed class YoLinkDoorSensorDevice : YoLinkDevice, IDoorState {
     /// <summary>
     /// Returns JSON payload for state update.
     /// </summary>
-    internal override string? GetStateUpdatePayload() {
-        return JsonSerializer.Serialize(new {
-            method = "DoorSensor.getState",
-            targetDevice = DeviceId,
-            token = Information.Token,
-            msgid = Guid.CreateVersion7().ToString(),
-            time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            @params = new { }
-        });
-        // var message = new MqttApplicationMessageBuilder()
-        //         .WithTopic($"ylsubnet/{netId}/{DeviceId}/request")
-        //         .WithPayload(payload)
-        //         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
-        //         .Build();
-        // mqttClient.PublishAsync(message).ConfigureAwait(false).GetAwaiter().GetResult();
+    /// <param name="netId">YoLink Net ID.</param>
+    internal override MqttMessage? GetStateUpdateMqttMessage(string netId) {
+        return new MqttMessage($"ylsubnet/{netId}/{DeviceId}/request",
+            JsonSerializer.Serialize(new {
+                method = "DoorSensor.getState",
+                targetDevice = DeviceId,
+                token = Information.Token,
+                msgid = Guid.CreateVersion7().ToString(),
+                time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                @params = new { }
+            }));
     }
 
 }

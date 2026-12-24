@@ -43,7 +43,7 @@ public abstract class HAMqttDevice {
     /// <summary>
     /// Returns JSON information for each sensor.
     /// </summary>
-    internal abstract HAMqttMessage[] GetSensorMqttMessage();
+    internal abstract MqttMessage[] GetSensorMqttMessage();
 
 
     /// <summary>

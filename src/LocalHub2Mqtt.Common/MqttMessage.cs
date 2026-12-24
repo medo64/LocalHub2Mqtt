@@ -7,14 +7,14 @@ using System.Diagnostics;
 /// MQTT message.
 /// </summary>
 [DebuggerDisplay("{Topic} {Payload}")]
-public sealed record HAMqttMessage {
+public sealed record MqttMessage {
 
     /// <summary>
     /// Creates a new MQTT message.
     /// </summary>
     /// <param name="topic">Topic.</param>
     /// <param name="jsonPayload">Payload.</param>
-    public HAMqttMessage(string topic, string jsonPayload) {
+    public MqttMessage(string topic, string jsonPayload) {
         Topic = topic;
         Payload = jsonPayload;
     }
