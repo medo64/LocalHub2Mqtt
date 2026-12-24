@@ -1,7 +1,10 @@
 namespace LocalHub2Mqtt;
 
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using Serilog;
 
@@ -66,14 +69,14 @@ public abstract class Device {
         var json = message.PayloadAsJsonDocument;
         if (json == null) { return false; }
 
-        var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "loraInfo", "signal");
-        if (LoraSignalStrength != newLoraSignalStrength) {
+        var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
+        if (newLoraSignalStrength != null) {
             LoraSignalStrength = newLoraSignalStrength;
             Log.Debug($"{nameof(Device)}: {this} signal strength is {LoraSignalStrength}");
         }
 
         var newLowBatteryAlarm = JsonHelpers.GetBoolean(json, "data", "state", "alarm", "lowBattery");
-        if ((newLowBatteryAlarm is not null) && (LowBatteryAlarm != newLowBatteryAlarm)) {
+        if (newLowBatteryAlarm is not null) {
             LowBatteryAlarm = newLowBatteryAlarm;
             Log.Debug($"{nameof(Device)}: {this} low battery alarm is {LowBatteryAlarm}");
         }
@@ -87,17 +90,71 @@ public abstract class Device {
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public abstract MqttMessage[] ComposeYLStateUpdateMqttMessage(string netId);
+    public abstract IEnumerable<MqttMessage> ComposeYLStateUpdateMqttMessage(string netId);
 
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
-    public abstract MqttMessage[] ComposeHADeviceSetupMqttMessage();
+    public virtual IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
+        yield return new MqttMessage(
+            $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength/config",
+            JsonSerializer.Serialize(new {
+                name = "Signal Strength",
+                unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_signal_strength",
+                state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength",
+                entity_category = "diagnostic",
+                device_class = "signal_strength",
+                state_class = "measurement",
+                unit_of_measurement = "dBm",
+                device = new {
+                    identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                    name = HADeviceInformation.Name,
+                    manufacturer = HADeviceInformation.Manufacturer,
+                    model = HADeviceInformation.Model,
+                }
+            })
+        );
+
+        if (YLDeviceInformation.HasBattery == true) {
+            yield return new MqttMessage(
+                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low/config",
+                JsonSerializer.Serialize(new {
+                    name = "Battery",
+                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery_low",
+                    state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                    entity_category = "diagnostic",
+                    device_class = "battery",
+                    payload_on = "ON",
+                    payload_off = "OFF",
+                    device = new {
+                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                        name = HADeviceInformation.Name,
+                        manufacturer = HADeviceInformation.Manufacturer,
+                        model = HADeviceInformation.Model,
+                    }
+                })
+            );
+        }
+    }
 
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
-    public abstract MqttMessage[] ComposeHAStateUpdateMqttMessage();
+    public virtual IEnumerable<MqttMessage> ComposeHAStateUpdateMqttMessage() {
+        if (LoraSignalStrength is not null) {
+            yield return new MqttMessage(
+                $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength",
+                LoraSignalStrength.Value.ToString("0", CultureInfo.InvariantCulture)
+            );
+        }
+
+        if ((YLDeviceInformation.HasBattery == true) && (LowBatteryAlarm != null)) {
+            yield return new MqttMessage(
+                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                LowBatteryAlarm.Value ? "ON" : "OFF"
+            );
+        }
+    }
 
     /// <summary>
     /// Raised when value updates (even if value is not changed).

@@ -1,5 +1,6 @@
 namespace LocalHub2Mqtt;
 
+using System;
 using LocalHub2Mqtt;
 
 /// <summary>
@@ -37,7 +38,11 @@ internal record YoLinkDeviceInformationJson {
     /// </summary>
     /// <returns></returns>
     public YLDeviceInformation AsYoLinkDeviceInformation() {
-        return new YLDeviceInformation(DeviceId, Token, Name, Type);
+        var hasBattery = Type switch {
+            "THSensor" => true,
+            _ => default(bool?),
+        };
+        return new YLDeviceInformation(DeviceId, Token, Name, Type, hasBattery);
     }
 
 }

@@ -1,10 +1,11 @@
 namespace LocalHub2Mqtt;
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.Json;
-using Serilog;
 using LocalHub2Mqtt;
+using Serilog;
 
 /// <summary>
 /// Door sensor.
@@ -59,7 +60,7 @@ public sealed class DoorSensorDevice : Device {
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override MqttMessage[] ComposeYLStateUpdateMqttMessage(string netId) {
+    public override IEnumerable<MqttMessage> ComposeYLStateUpdateMqttMessage(string netId) {
         return [
             new MqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
@@ -77,14 +78,14 @@ public sealed class DoorSensorDevice : Device {
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
-    public override MqttMessage[] ComposeHADeviceSetupMqttMessage() {
+    public override IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
         return [];  // TODO
     }
 
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
-    public override MqttMessage[] ComposeHAStateUpdateMqttMessage() {
+    public override IEnumerable<MqttMessage> ComposeHAStateUpdateMqttMessage() {
         return [];  // TODO
     }
 

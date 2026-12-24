@@ -12,12 +12,14 @@ public sealed class YLDeviceInformation {
     /// <summary>
     /// Create new instance.
     /// </summary>
-    public YLDeviceInformation(string id, string token, string name, string type) {
+    public YLDeviceInformation(string id, string token, string name, string type, bool? hasBattery) {
         ID = id;
         Token = token;
         Name = name;
         Type = type;
+        HasBattery = hasBattery;
     }
+
 
     /// <summary>
     /// Gets YoLink device ID.
@@ -38,5 +40,11 @@ public sealed class YLDeviceInformation {
     /// Gets YoLink device type.
     /// </summary>
     public string Type { get; }
+
+
+    /// <summary>
+    /// Gets if device has battery.
+    /// </summary>
+    public bool? HasBattery { get; }
 
 }

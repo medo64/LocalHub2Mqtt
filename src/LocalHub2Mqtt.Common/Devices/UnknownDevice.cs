@@ -1,5 +1,6 @@
 namespace LocalHub2Mqtt;
 
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.Json;
 using Serilog;
@@ -22,21 +23,21 @@ public sealed class UnknownDevice : Device {
     /// Returns JSON payload for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override MqttMessage[] ComposeYLStateUpdateMqttMessage(string netId) {
+    public override IEnumerable<MqttMessage> ComposeYLStateUpdateMqttMessage(string netId) {
         return [];
     }
 
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
-    public override MqttMessage[] ComposeHADeviceSetupMqttMessage() {
+    public override IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
         return [];
     }
 
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
-    public override MqttMessage[] ComposeHAStateUpdateMqttMessage() {
+    public override IEnumerable<MqttMessage> ComposeHAStateUpdateMqttMessage() {
         return [];
     }
 
