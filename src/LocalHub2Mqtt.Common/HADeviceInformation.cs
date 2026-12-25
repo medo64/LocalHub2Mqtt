@@ -16,7 +16,7 @@ public sealed record HADeviceInformation {
     /// <param name="ylDeviceInformation">YoLink device information.</param>
     public HADeviceInformation(YLDeviceInformation ylDeviceInformation) {
         YLDeviceInformation = ylDeviceInformation;
-        Manufacturer = "YoLink";
+        Manufacturer = "LocalHub2Mqtt";
     }
 
     private readonly YLDeviceInformation YLDeviceInformation;
