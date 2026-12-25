@@ -281,6 +281,7 @@ public abstract class Device {
     public static Device Create(YLDeviceInformation deviceInformation) {
         return deviceInformation.Type switch {
             "DoorSensor" => new DoorSensorDevice(deviceInformation),
+            "LeakSensor" => new LeakSensorDevice(deviceInformation),
             "Switch" => new SwitchDevice(deviceInformation),
             "THSensor" => new YoLinkTHSensorDevice(deviceInformation),
             _ => new UnknownDevice(deviceInformation),

@@ -1,0 +1,157 @@
+namespace LocalHub2Mqtt;
+
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using Serilog;
+
+/// <summary>
+/// Leak sensor.
+/// https://doc.yosmart.com/docs/yolinkapi/LeakSensor
+/// </summary>
+public sealed class LeakSensorDevice : Device {
+
+    internal LeakSensorDevice(YLDeviceInformation deviceInformation)
+        : base(deviceInformation) {
+    }
+
+
+    /// <summary>
+    /// Gets state of door.
+    /// </summary>
+    public LeakState? State { get; private set; }
+
+
+    #region Updates
+
+    /// <summary>
+    /// Updates device from YoLink message.
+    /// </summary>
+    /// <param name="message">MQTT message.</param>
+    public override bool ProcessYLStateUpdate(MqttMessage message) {
+        var anyUpdate = false;
+        ProcessYLStateUpdate(message, ref anyUpdate);
+        return anyUpdate;
+    }
+
+    /// <summary>
+    /// Updates device from YoLink message.
+    /// </summary>
+    /// <param name="message">MQTT message.</param>
+    /// <param name="anyUpdate">If true, an update has been made</param>
+    protected override void ProcessYLStateUpdate(MqttMessage message, ref bool anyUpdate) {
+        var jsonDocument = message.PayloadAsJsonDocument;
+        if (jsonDocument is null) { return; }
+
+        if ("report".Equals(message.TopicKind, StringComparison.Ordinal)) {
+            if ("LeakSensor.setState".Equals(JsonHelpers.GetString(jsonDocument, "event"))) {
+                var newState = JsonHelpers.GetString(jsonDocument, "data", "state", "state") switch {
+                    "normal" => LeakState.Dry,
+                    "alert" => LeakState.Wet,
+                    _ => default(LeakState?),
+                };
+                if ((newState is not null) && (State != newState)) {
+                    State = newState;
+                    anyUpdate = true;
+                    Log.Information($"{nameof(LeakSensorDevice)} {this}: YL report updated state to {State}");
+                }
+            }
+        } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
+            if ("LeakSensor.getState".Equals(JsonHelpers.GetString(jsonDocument, "method"))) {
+                var newState = JsonHelpers.GetString(jsonDocument, "data", "state", "state") switch {
+                    "normal" => LeakState.Dry,
+                    "alert" => LeakState.Wet,
+                    _ => default(LeakState?),
+                };
+                if ((newState is not null) && (State != newState)) {
+                    State = newState;
+                    anyUpdate = true;
+                    Log.Information($"{nameof(LeakSensorDevice)} {this}: YL response updated state to {State}");
+                }
+            }
+        }
+
+        base.ProcessYLStateUpdate(message, ref anyUpdate);
+    }
+
+    /// <summary>
+    /// Updates device from HA message.
+    /// </summary>
+    /// <param name="message">MQTT message.</param>
+    public override bool ProcessHAStateUpdate(MqttMessage message) {
+        return false;
+    }
+
+    /// <summary>
+    /// Returns MQTT message for state update.
+    /// </summary>
+    /// <param name="netId">YoLink Net ID.</param>
+    public override IEnumerable<MqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+        return [
+            new MqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
+                JsonSerializer.Serialize(new {
+                    method = "LeakSensor.getState",
+                    targetDevice = YLDeviceInformation.ID,
+                    token = YLDeviceInformation.Token,
+                    msgid = Guid.CreateVersion7().ToString(),
+                    time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                    @params = new { }
+                })
+            )
+        ];
+    }
+
+    /// <summary>
+    /// Returns MQTT message for state set.
+    /// </summary>
+    /// <param name="netId">YoLink Net ID.</param>
+    public override IEnumerable<MqttMessage> ComposeYLStateSetMqttMessage(string netId) {
+        return [];
+    }
+
+    /// <summary>
+    /// Returns MQTT message for Home Assistant device setup.
+    /// </summary>
+    public override IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
+        yield return new MqttMessage(
+            $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state/config",
+            JsonSerializer.Serialize(new {
+                name = "State",
+                unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_state",
+                state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
+                device_class = "moisture",
+                payload_off = "DRY",
+                payload_on = "WET",
+                device = new {
+                    identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                    name = HADeviceInformation.Name,
+                    manufacturer = HADeviceInformation.Manufacturer,
+                    model = HADeviceInformation.Model,
+                }
+            })
+        );
+
+        foreach (var message in base.ComposeHADeviceSetupMqttMessage()) { yield return message; }
+    }
+
+    /// <summary>
+    /// Returns MQTT message for Home Assistant state update.
+    /// </summary>
+    public override IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
+        if (State is not null) {
+            yield return new MqttMessage(
+                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
+                State switch {
+                    LeakState.Dry => "DRY",
+                    LeakState.Wet => "WET",
+                    _ => "",
+                }
+            );
+        }
+
+        foreach (var message in base.ComposeHAStateSetMqttMessage()) { yield return message; }
+    }
+
+    #endregion Updates
+
+}
