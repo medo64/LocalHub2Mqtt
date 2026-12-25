@@ -17,7 +17,7 @@ public sealed class LeakSensorDevice : Device {
 
 
     /// <summary>
-    /// Gets state of door.
+    /// Gets state.
     /// </summary>
     public LeakState? State { get; private set; }
 

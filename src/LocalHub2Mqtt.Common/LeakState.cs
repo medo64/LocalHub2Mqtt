@@ -1,7 +1,7 @@
 namespace LocalHub2Mqtt;
 
 /// <summary>
-/// Alert state.
+/// Leak alert state.
 /// </summary>
 public enum LeakState {
 

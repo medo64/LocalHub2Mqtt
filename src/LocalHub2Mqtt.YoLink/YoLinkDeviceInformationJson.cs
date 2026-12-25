@@ -43,6 +43,7 @@ internal record YoLinkDeviceInformationJson {
             "LeakSensor" => true,
             "Switch" => false,
             "THSensor" => true,
+            "VibrationSensor" => true,
             _ => default(bool?),
         };
         return new YLDeviceInformation(DeviceId, Token, Name, Type, hasBattery);

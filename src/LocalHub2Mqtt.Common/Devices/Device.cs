@@ -300,6 +300,7 @@ public abstract class Device {
             "LeakSensor" => new LeakSensorDevice(deviceInformation),
             "Switch" => new SwitchDevice(deviceInformation),
             "THSensor" => new YoLinkTHSensorDevice(deviceInformation),
+            "VibrationSensor" => new VibrationSensorDevice(deviceInformation),
             _ => new UnknownDevice(deviceInformation),
         };
     }
