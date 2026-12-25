@@ -410,11 +410,18 @@ make_run() {
 
     echo "${ANSI_MAGENTA}$(basename $PROJECT_ENTRYPOINT)${ANSI_RESET}"
     if [ "$PROJECT_OUTPUTTYPE" = "exe" ] || [ "$PROJECT_OUTPUTTYPE" = "winexe" ]; then
+        if [ -f .env ]; then
+            export $(grep -v '^[[:space:]]*#' .env | xargs)
+            EXPORTEDVARS=$(grep -v '^[[:space:]]*#' .env | cut -d= -f1 | tr '\n' ',')
+            EXPORTEDVARS=${EXPORTEDVARS%,}
+        fi
+
         cd $( dirname "$SCRIPT_DIR/$PROJECT_ENTRYPOINT" )
 
         RUN_USE_SUDO=$( cat "$SCRIPT_DIR/.meta" | grep -E "^RUN_USE_SUDO:" | sed  -n 1p | cut -d: -sf2- | xargs )
         if [ "$RUN_USE_SUDO" = "true" ]; then
-            sudo $(which dotnet) run                         \
+            sudo --preserve-env=$EXPORTEDVARS                \
+                $(which dotnet) run                          \
                 -p:EnableNETAnalyzers=false                  \
                 --project "$SCRIPT_DIR/$PROJECT_ENTRYPOINT"
         else
