@@ -70,38 +70,94 @@ public abstract class Device {
     /// Updates device from YoLink message.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public virtual bool ProcessYLStateUpdate(MqttMessage message) {
+    public abstract bool ProcessYLStateUpdate(MqttMessage message);
+
+    /// <summary>
+    /// Updates device from YoLink message.
+    /// </summary>
+    /// <param name="message">MQTT message.</param>
+    /// <param name="anyUpdate">If true, an update has been made</param>
+    protected virtual void ProcessYLStateUpdate(MqttMessage message, ref bool anyUpdate) {
         var json = message.PayloadAsJsonDocument;
-        if (json == null) { return false; }
+        if (json == null) { return; }
 
-        var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
-        if (newLoraSignalStrength != null) {
-            LoraSignalStrength = newLoraSignalStrength;
-            Log.Debug($"{nameof(Device)}: {this} signal strength is {LoraSignalStrength}");
-        }
-
-        var newBatteryLevel = JsonHelpers.GetInt32(json, "data", "state", "battery");
-        if (newBatteryLevel is not null) {
-            BatteryPercent = newBatteryLevel * 25;
-            Log.Debug($"{nameof(Device)}: {this} battery is at {BatteryPercent}%");
-        }
-
-        var newLowBatteryAlarm = JsonHelpers.GetBoolean(json, "data", "state", "alarm", "lowBattery");
-        if (newLowBatteryAlarm is not null) {
-            LowBatteryAlarm = newLowBatteryAlarm;
-            Log.Debug($"{nameof(Device)}: {this} low battery alarm is {LowBatteryAlarm}");
+        if ("report".Equals(message.TopicKind, StringComparison.Ordinal)) {
+            var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
+            if ((newLoraSignalStrength != null) && (LoraSignalStrength != newLoraSignalStrength)) {
+                LoraSignalStrength = newLoraSignalStrength;
+                anyUpdate = true;
+                Log.Debug($"{nameof(Device)}: {this} YL report updated signal strength to {LoraSignalStrength} dBm");
+            }
+            var newBatteryLevel = JsonHelpers.GetInt32(json, "data", "state", "battery");
+            var newBatteryPercent = newBatteryLevel * 25;
+            if ((newBatteryPercent is not null) && (BatteryPercent != newBatteryPercent)) {
+                BatteryPercent = newBatteryPercent;
+                anyUpdate = true;
+                Log.Debug($"{nameof(Device)}: {this} YL report updated battery to {BatteryPercent}%");
+            }
+            var newLowBatteryAlarm = JsonHelpers.GetBoolean(json, "data", "state", "alarm", "lowBattery");
+            if ((newLowBatteryAlarm is not null) && (LowBatteryAlarm != newLowBatteryAlarm)) {
+                LowBatteryAlarm = newLowBatteryAlarm;
+                anyUpdate = true;
+                Log.Debug($"{nameof(Device)}: {this} YL report updated low battery alarm to {LowBatteryAlarm}");
+            }
+        } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
+            var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
+            if ((newLoraSignalStrength != null) && (LoraSignalStrength != newLoraSignalStrength)) {
+                LoraSignalStrength = newLoraSignalStrength;
+                anyUpdate = true;
+                Log.Debug($"{nameof(Device)}: {this} YL response updated signal strength to {LoraSignalStrength} dBm");
+            }
+            var newBatteryLevel = JsonHelpers.GetInt32(json, "data", "state", "battery");
+            var newBatteryPercent = newBatteryLevel * 25;
+            if ((newBatteryPercent is not null) && (BatteryPercent != newBatteryPercent)) {
+                BatteryPercent = newBatteryPercent;
+                anyUpdate = true;
+                Log.Debug($"{nameof(Device)}: {this} YL response updated battery to {BatteryPercent}%");
+            }
+            var newLowBatteryAlarm = JsonHelpers.GetBoolean(json, "data", "state", "alarm", "lowBattery");
+            if ((newLowBatteryAlarm is not null) && (LowBatteryAlarm != newLowBatteryAlarm)) {
+                LowBatteryAlarm = newLowBatteryAlarm;
+                anyUpdate = true;
+                Log.Debug($"{nameof(Device)}: {this} YL response updated low battery alarm to {LowBatteryAlarm}");
+            }
         }
 
         LastStateUpdateTime = DateTimeOffset.UtcNow;
-        YLStateUpdated?.Invoke(EventArgs.Empty);
-        return true;
+        if (anyUpdate) {
+            YLStateUpdated?.Invoke(EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Updates device from HA message.
+    /// </summary>
+    /// <param name="message">MQTT message.</param>
+    public abstract bool ProcessHAStateUpdate(MqttMessage message);
+
+    /// <summary>
+    /// Updates device from YoLink message.
+    /// </summary>
+    /// <param name="message">MQTT message.</param>
+    /// <param name="anyUpdate">If true, an update has been made</param>
+    protected virtual void ProcessHAStateUpdate(MqttMessage message, ref bool anyUpdate) {
+        LastStateUpdateTime = DateTimeOffset.UtcNow;
+        if (anyUpdate) {
+            HAStateUpdated?.Invoke(EventArgs.Empty);
+        }
     }
 
     /// <summary>
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public abstract IEnumerable<MqttMessage> ComposeYLStateUpdateMqttMessage(string netId);
+    public abstract IEnumerable<MqttMessage> ComposeYLStateGetMqttMessage(string netId);
+
+    /// <summary>
+    /// Returns MQTT message for state update.
+    /// </summary>
+    /// <param name="netId">YoLink Net ID.</param>
+    public abstract IEnumerable<MqttMessage> ComposeYLStateSetMqttMessage(string netId);
 
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
@@ -145,6 +201,7 @@ public abstract class Device {
                     }
                 })
             );
+
             yield return new MqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low/config",
                 JsonSerializer.Serialize(new {
@@ -170,7 +227,7 @@ public abstract class Device {
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
-    public virtual IEnumerable<MqttMessage> ComposeHAStateUpdateMqttMessage() {
+    public virtual IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
         if (LoraSignalStrength is not null) {
             yield return new MqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength",
@@ -198,6 +255,11 @@ public abstract class Device {
     /// Raised when value updates (even if value is not changed).
     /// </summary>
     public event Action<EventArgs>? YLStateUpdated;
+
+    /// <summary>
+    /// Raised when value updates (even if value is not changed).
+    /// </summary>
+    public event Action<EventArgs>? HAStateUpdated;
 
     #endregion Updates
 

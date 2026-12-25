@@ -41,7 +41,7 @@ internal sealed class YoLinkMqttApiThread {
     private readonly Lock SyncRoot = new();
 
     private IMqttClient? MqttClient;
-    private readonly ConcurrentQueue<MqttMessage> PublishQueue = [];  // TODO: make it so it doesn't queue duplicates
+    private readonly UniqueTopicQueue PublishQueue = new("YL");
 
     /// <summary>
     /// Event raised every time message is received.
@@ -76,8 +76,7 @@ internal sealed class YoLinkMqttApiThread {
     /// </summary>
     /// <param name="message">Message to send.</param>
     public void EnqueuePublish(MqttMessage message) {
-        PublishQueue.Enqueue(message);  // TODO: TryEnqueue and check for duplicates
-        Log.Verbose($"{nameof(YoLinkMqttApiThread)}: Enqueued {message.Topic} ({PublishQueue.Count} messages in publish queue)");
+        PublishQueue.TryEnqueue(message);  // TODO: TryEnqueue and check for duplicates
     }
 
 
@@ -116,10 +115,17 @@ internal sealed class YoLinkMqttApiThread {
                     Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
-                        var args = new MqttMessageEventArgs(new MqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload));
-                        Log.Verbose($"{Thread.Name}: Received topic {args.Message.Topic} {args.Message.Payload}");
-                        MessageReceived?.Invoke(args);
-
+                        var mqttMessage = new MqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
+#if DEBUGALT
+                        Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
+#endif
+                        if (mqttMessage.Topic.StartsWith("ylsubnet/", StringComparison.Ordinal)) {
+                            var topicParts = mqttMessage.Topic.Split('/');
+                            if (topicParts.Length == 4) {
+                                var deviceID = topicParts[2];
+                                MessageReceived?.Invoke(new MqttMessageEventArgs(deviceID, mqttMessage));
+                            }
+                        }
                         return Task.CompletedTask;
                     };
 
@@ -143,6 +149,9 @@ internal sealed class YoLinkMqttApiThread {
                         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
                     MqttClient.PublishAsync(message).ConfigureAwait(false).GetAwaiter().GetResult();
+#if DEBUG
+                        Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
+#endif
                 }
             }
 

@@ -3,6 +3,7 @@ namespace LocalHub2Mqtt;
 using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -94,7 +95,7 @@ public sealed partial class HAMqttConnection : IDisposable {
     }
 
 
-    private ConcurrentQueue<MqttMessage> PublishQueue = [];
+    private UniqueTopicQueue PublishQueue = new("HA");
 
     private async void Run() {
         Log.Debug($"{Thread.Name}: Started");
@@ -131,10 +132,20 @@ public sealed partial class HAMqttConnection : IDisposable {
                     Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
-                        var topic = e.ApplicationMessage.Topic;
-                        var payload = Encoding.UTF8.GetString(e.ApplicationMessage.Payload);
-                        //Log.Verbose($"{Thread.Name}: Received topic {topic} {payload}");
-                        // TODO
+                        var mqttMessage = new MqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
+#if DEBUGALT
+                        Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
+#endif
+                        if ("homeassistant".Equals(mqttMessage.GetTopicPart(0), StringComparison.Ordinal)) {
+                            var uniqueId = mqttMessage.GetTopicPart(2);
+                            if ((uniqueId is not null) && uniqueId.StartsWith("localhub2mqtt_")) {
+                                var idParts = uniqueId.Split('_');
+                                if (idParts.Length == 3) {
+                                    var deviceId = idParts[1];
+                                    OnMqttMessageReceived(new MqttMessageEventArgs(deviceId, mqttMessage));
+                                }
+                            }
+                        }
                         return Task.CompletedTask;
                     };
 
@@ -152,12 +163,15 @@ public sealed partial class HAMqttConnection : IDisposable {
             // pending publish
             if ((MqttClient != null) && MqttClient.IsConnected) {
                 while (PublishQueue.TryDequeue(out var queuedMessage)) {
-                    var message = new MqttApplicationMessageBuilder()
+                    var mqttMessage = new MqttApplicationMessageBuilder()
                         .WithTopic(queuedMessage.Topic)
                         .WithPayload(queuedMessage.Payload)
                         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
-                    await MqttClient.PublishAsync(message).ConfigureAwait(false);
+                    await MqttClient.PublishAsync(mqttMessage).ConfigureAwait(false);
+#if DEBUG
+                        Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
+#endif
                 }
             }
 
@@ -166,6 +180,12 @@ public sealed partial class HAMqttConnection : IDisposable {
         }
 
         Log.Debug($"{Thread.Name}: Stopped");
+    }
+
+    private void OnMqttMessageReceived(MqttMessageEventArgs e) {
+        if (DevicesById.TryGetValue(e.DeviceID, out var curDevice)) {
+            curDevice.ProcessHAStateUpdate(e.Message);
+        }
     }
 
 }

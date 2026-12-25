@@ -1,17 +1,27 @@
 namespace LocalHub2Mqtt;
 
 using System;
+using System.Diagnostics;
 using System.Text.Json;
 
+[DebuggerDisplay("{DeviceID}")]
 public sealed class MqttMessageEventArgs : EventArgs {
 
     /// <summary>
     /// Creates a new instance.
     /// </summary>
+    /// <param name="deviceID">Device ID.</param>
     /// <param name="message">MQTT message.</param>
-    public MqttMessageEventArgs(MqttMessage message) {
+    public MqttMessageEventArgs(string deviceID, MqttMessage message) {
+        DeviceID = deviceID;
         Message = message;
     }
+
+
+    /// <summary>
+    /// Gets device ID.
+    /// </summary>
+    public string DeviceID { get; }
 
 
     /// <summary>
@@ -28,7 +38,7 @@ public sealed class MqttMessageEventArgs : EventArgs {
     /// <summary>
     /// Gets kind from topic (the last portion).
     /// </summary>
-    public string? TopicKind { get { return Message.TopicKind; } }
+    public string? TopicSuffix { get { return Message.TopicKind; } }
 
     /// <summary>
     /// Returns a part of topic.

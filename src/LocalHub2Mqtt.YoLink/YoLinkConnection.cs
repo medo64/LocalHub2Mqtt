@@ -119,7 +119,7 @@ public sealed class YoLinkConnection : IDisposable {
                 foreach (var deviceEntry in DevicesById) {
                     var device = deviceEntry.Value;
                     if (device.LastStateUpdate.TotalSeconds > 60) {
-                        foreach (var mqttMessage in device.ComposeYLStateUpdateMqttMessage(NetId)) {
+                        foreach (var mqttMessage in device.ComposeYLStateGetMqttMessage(NetId)) {
                             MqttApiThread.EnqueuePublish(mqttMessage);
                         }
                     }
@@ -139,9 +139,14 @@ public sealed class YoLinkConnection : IDisposable {
         var newDevice = Device.Create(e.DeviceInformation);
         DevicesById.TryAdd(newDevice.ID, newDevice);
         Log.Information($"{nameof(YoLinkConnection)}: Added device {newDevice}");
-        foreach (var mqttMessage in newDevice.ComposeYLStateUpdateMqttMessage(NetId)) {
+        foreach (var mqttMessage in newDevice.ComposeYLStateGetMqttMessage(NetId)) {
             MqttApiThread.EnqueuePublish(mqttMessage);
         }
+        newDevice.HAStateUpdated += (_) => {
+            foreach (var mqttMessage in newDevice.ComposeYLStateSetMqttMessage(NetId)) {
+                MqttApiThread.EnqueuePublish(mqttMessage);
+            }
+        };
         DeviceAdded?.Invoke(new DeviceEventArgs(newDevice));
     }
 
@@ -153,14 +158,8 @@ public sealed class YoLinkConnection : IDisposable {
     }
 
     private void OnMqttMessageReceived(MqttMessageEventArgs e) {
-        if (!"ylsubnet".Equals(e.GetTopicPart(0))) { return; }
-        var deviceId = e.GetTopicPart(2);
-        if (string.IsNullOrEmpty(deviceId)) { return; }
-
-        if (DevicesById.TryGetValue(deviceId, out var curDevice)) {
-            if (curDevice.ProcessYLStateUpdate(e.Message)) {
-                DeviceStateUpdated?.Invoke(new DeviceEventArgs(curDevice));
-            }
+        if (DevicesById.TryGetValue(e.DeviceID, out var curDevice)) {
+            curDevice.ProcessYLStateUpdate(e.Message);
         }
     }
 

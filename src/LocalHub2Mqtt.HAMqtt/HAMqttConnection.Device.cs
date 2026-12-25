@@ -18,14 +18,14 @@ partial class HAMqttConnection {
         DevicesById.TryAdd(newDevice.ID, newDevice);
         Log.Information($"{nameof(HAMqttConnection)}: Added device {newDevice}");
         foreach (var mqttSetupMessage in newDevice.ComposeHADeviceSetupMqttMessage()) {
-            PublishQueue.Enqueue(mqttSetupMessage);
+            PublishQueue.TryEnqueue(mqttSetupMessage);
             newDevice.YLStateUpdated += (_) => {
-                foreach (var mqttMessage in newDevice.ComposeHAStateUpdateMqttMessage()) {
-                    PublishQueue.Enqueue(mqttMessage);
+                foreach (var mqttMessage in newDevice.ComposeHAStateSetMqttMessage()) {
+                    PublishQueue.TryEnqueue(mqttMessage);
                 }
             };
-            foreach (var mqttUpdateMessage in newDevice.ComposeHAStateUpdateMqttMessage()) {
-                PublishQueue.Enqueue(mqttUpdateMessage);
+            foreach (var mqttUpdateMessage in newDevice.ComposeHAStateSetMqttMessage()) {
+                PublishQueue.TryEnqueue(mqttUpdateMessage);
             }
         }
     }
