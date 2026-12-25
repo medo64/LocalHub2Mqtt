@@ -116,9 +116,7 @@ internal sealed class YoLinkMqttApiThread {
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
                         var mqttMessage = new MqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
-#if DEBUGALT
                         Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
-#endif
                         if (mqttMessage.Topic.StartsWith("ylsubnet/", StringComparison.Ordinal)) {
                             var topicParts = mqttMessage.Topic.Split('/');
                             if (topicParts.Length == 4) {
@@ -149,9 +147,7 @@ internal sealed class YoLinkMqttApiThread {
                         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
                     MqttClient.PublishAsync(message).ConfigureAwait(false).GetAwaiter().GetResult();
-#if DEBUG
-                        Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
-#endif
+                    Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
                 }
             }
 

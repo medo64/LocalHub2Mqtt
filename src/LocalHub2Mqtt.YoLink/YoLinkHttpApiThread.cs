@@ -211,7 +211,7 @@ internal sealed class YoLinkHttpApiThread {
             if (response.IsSuccessStatusCode) {
                 using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
                 using var json = await JsonDocument.ParseAsync(stream);
-#if DEBUGALT
+#if DEBUG
                 using var memoryStream = new MemoryStream();
                 using (var utf8stream = new Utf8JsonWriter(memoryStream)) {
                     json.WriteTo(utf8stream);

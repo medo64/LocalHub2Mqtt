@@ -47,4 +47,8 @@ internal record YoLinkDeviceInformationJson {
         return new YLDeviceInformation(DeviceId, Token, Name, Type, hasBattery);
     }
 
+    public override string ToString() {
+        return $"{DeviceId} {Name} ({Type})";
+    }
+
 }

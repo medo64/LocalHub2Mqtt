@@ -13,7 +13,7 @@ public sealed class UnknownDevice : Device {
 
     internal UnknownDevice(YLDeviceInformation information)
         : base(information) {
-        Log.Debug($"{nameof(UnknownDevice)} Unknown device {this}");
+        Log.Warning($"{nameof(UnknownDevice)} Unknown device {this}");
     }
 
 

@@ -157,7 +157,7 @@ internal static class App {
             }
         }
 #if DEBUG
-        return LogEventLevel.Verbose;
+        return LogEventLevel.Debug;
 #else
         return LogEventLevel.Information;
 #endif
@@ -181,10 +181,9 @@ internal static class App {
             .MinimumLevel.Is(logLevel);
 
         logConfig = logConfig.WriteTo.Console(
+            formatter: new SerilogAnsiColorFormatter(),
             restrictedToMinimumLevel: logLevel,
-            standardErrorFromLevel: LogEventLevel.Warning,
-            outputTemplate: "{Timestamp:HH:mm:ss.fff} {Level:u1} {Message:lj}{NewLine}{Exception}",
-            formatProvider: CultureInfo.InvariantCulture
+            standardErrorFromLevel: LogEventLevel.Warning
         );
 
         Log.Logger = logConfig.CreateLogger();

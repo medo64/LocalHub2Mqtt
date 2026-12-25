@@ -133,9 +133,7 @@ public sealed partial class HAMqttConnection : IDisposable {
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
                         var mqttMessage = new MqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
-#if DEBUGALT
                         Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
-#endif
                         if ("homeassistant".Equals(mqttMessage.GetTopicPart(0), StringComparison.Ordinal)) {
                             var uniqueId = mqttMessage.GetTopicPart(2);
                             if ((uniqueId is not null) && uniqueId.StartsWith("localhub2mqtt_")) {
@@ -169,9 +167,7 @@ public sealed partial class HAMqttConnection : IDisposable {
                         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
                     await MqttClient.PublishAsync(mqttMessage).ConfigureAwait(false);
-#if DEBUG
-                        Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
-#endif
+                    Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
                 }
             }
 
