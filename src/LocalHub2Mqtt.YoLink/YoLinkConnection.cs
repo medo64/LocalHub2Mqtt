@@ -96,16 +96,6 @@ public sealed class YoLinkConnection : IDisposable {
     /// </summary>
     public event Action<DeviceEventArgs>? DeviceRemoved;
 
-    /// <summary>
-    /// Event triggered when device has been updated.
-    /// </summary>
-    public event Action<DeviceEventArgs>? DeviceUpdated;
-
-    /// <summary>
-    /// Event triggered when device state has been updated.
-    /// </summary>
-    public event Action<DeviceEventArgs>? DeviceStateUpdated;
-
 
     private async void Run() {
         Log.Debug($"{Thread.Name}: Started");

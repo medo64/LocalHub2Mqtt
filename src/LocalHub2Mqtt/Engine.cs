@@ -22,8 +22,7 @@ internal sealed class Engine : IDisposable {
 
         YLConnection.DeviceAdded += OnYLDeviceAdded;
         YLConnection.DeviceRemoved += OnYLDeviceRemoved;
-        YLConnection.DeviceUpdated += OnYLDeviceUpdated;
-        YLConnection.DeviceStateUpdated += OnYLDeviceStateUpdated;
+        //YLConnection.DeviceUpdated += OnYLDeviceUpdated;
 
         YLConnection.Start();
         HAConnection.Start();
@@ -53,22 +52,12 @@ internal sealed class Engine : IDisposable {
     private void OnYLDeviceAdded(DeviceEventArgs e) {
         if (DevicesById.TryAdd(e.ID, e.Device)) {
             HAConnection.AddDevice(e.Device);
-            // TODO publish in HA
         }
     }
 
     private void OnYLDeviceRemoved(DeviceEventArgs e) {
-        if (DevicesById.TryRemove(e.ID, out _)) {
-            // TODO: remove from HA
-        }
-    }
-
-    private void OnYLDeviceUpdated(DeviceEventArgs e) {
-    }
-
-    private void OnYLDeviceStateUpdated(DeviceEventArgs e) {
-        if (DevicesById.TryGetValue(e.ID, out var device)) {
-            // TODO: Update device
+        if (DevicesById.TryRemove(e.ID, out var oldDevice)) {
+            HAConnection.RemoveDevice(oldDevice!);
         }
     }
 

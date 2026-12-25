@@ -157,7 +157,7 @@ internal static class App {
             }
         }
 #if DEBUG
-        return LogEventLevel.Debug;
+        return LogEventLevel.Verbose;
 #else
         return LogEventLevel.Information;
 #endif

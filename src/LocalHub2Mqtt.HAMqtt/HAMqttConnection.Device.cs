@@ -37,6 +37,7 @@ partial class HAMqttConnection {
     public void RemoveDevice(Device oldDevice) {
         if (DevicesById.TryRemove(oldDevice.ID, out _)) {
             Log.Information($"{nameof(HAMqttConnection)}: Removing device {oldDevice}");
+            // TODO: remove from HA
         }
     }
 
