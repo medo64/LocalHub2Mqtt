@@ -54,12 +54,20 @@ public abstract class Device {
     public bool? LowBatteryAlarm { get; private set; }
 
 
-    private DateTimeOffset? LastStateUpdateTime;
+    private DateTimeOffset? LastYLStateUpdateTime;
     /// <summary>
-    /// Gets time passed since the last state update.
+    /// Gets time passed since the last YL state update.
     /// </summary>
-    public TimeSpan LastStateUpdate {
-        get { return LastStateUpdateTime is null ? TimeSpan.MaxValue : (DateTimeOffset.UtcNow - LastStateUpdateTime.Value); }
+    public TimeSpan LastYLStateUpdate {
+        get { return LastYLStateUpdateTime is null ? TimeSpan.MaxValue : (DateTimeOffset.UtcNow - LastYLStateUpdateTime.Value); }
+    }
+
+    private DateTimeOffset? LastHAStateUpdateTime;
+    /// <summary>
+    /// Gets time passed since the last HA state update.
+    /// </summary>
+    public TimeSpan LastHAStateUpdate {
+        get { return LastHAStateUpdateTime is null ? TimeSpan.MaxValue : (DateTimeOffset.UtcNow - LastHAStateUpdateTime.Value); }
     }
 
 
@@ -122,7 +130,7 @@ public abstract class Device {
             }
         }
 
-        LastStateUpdateTime = DateTimeOffset.UtcNow;
+        LastYLStateUpdateTime = DateTimeOffset.UtcNow;
         if (anyUpdate) {
             YLStateUpdated?.Invoke(EventArgs.Empty);
         }
@@ -140,7 +148,7 @@ public abstract class Device {
     /// <param name="message">MQTT message.</param>
     /// <param name="anyUpdate">If true, an update has been made</param>
     protected virtual void ProcessHAStateUpdate(MqttMessage message, ref bool anyUpdate) {
-        LastStateUpdateTime = DateTimeOffset.UtcNow;
+        LastHAStateUpdateTime = DateTimeOffset.UtcNow;
         if (anyUpdate) {
             HAStateUpdated?.Invoke(EventArgs.Empty);
         }
@@ -172,6 +180,7 @@ public abstract class Device {
                 device_class = "signal_strength",
                 state_class = "measurement",
                 unit_of_measurement = "dBm",
+                expire_after= 300,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -192,6 +201,7 @@ public abstract class Device {
                     device_class = "battery",
                     state_class = "measurement",
                     unit_of_measurement = "%",
+                    expire_after= 300,
                     device = new {
                         identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                         name = HADeviceInformation.Name,
@@ -212,6 +222,7 @@ public abstract class Device {
                     payload_off = "NORMAL",
                     payload_on = "LOW",
                     icon = "mdi:battery-alert",
+                    expire_after= 300,
                     device = new {
                         identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                         name = HADeviceInformation.Name,

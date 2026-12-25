@@ -8,11 +8,11 @@ public enum SwitchState {
     /// <summary>
     /// Switch is off.
     /// </summary>
-    Off = 1,
+    Off = 0,
 
     /// <summary>
     /// Switch is on.
     /// </summary>
-    On = 2,
+    On = 1,
 
 }

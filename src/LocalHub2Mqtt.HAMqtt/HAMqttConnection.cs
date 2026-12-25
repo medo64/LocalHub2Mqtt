@@ -104,6 +104,8 @@ public sealed partial class HAMqttConnection : IDisposable {
         var mqttClientRetryIn = 0;
         var mqttClientRetryTimer = Stopwatch.StartNew();
 
+        var updateTimer = Stopwatch.StartNew();
+
         while (!cancellationToken.IsCancellationRequested) {
             // create client
             if (mqttClientRetryTimer.IsRunning && (mqttClientRetryTimer.Elapsed.TotalSeconds >= mqttClientRetryIn)) {
@@ -169,6 +171,20 @@ public sealed partial class HAMqttConnection : IDisposable {
                     await MqttClient.PublishAsync(mqttMessage).ConfigureAwait(false);
                     Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
                 }
+            }
+
+            // update state every minute or so
+            if (updateTimer.Elapsed.TotalSeconds >= 15) {
+                foreach (var deviceEntry in DevicesById) {
+                    var device = deviceEntry.Value;
+                    if (device.LastHAStateUpdate.TotalSeconds > 60) {
+                        Log.Verbose($"{Thread.Name}: Updating inactive HA {device}");
+                        foreach (var mqttMessage in device.ComposeHAStateSetMqttMessage()) {
+                            PublishQueue.TryEnqueue(mqttMessage);
+                        }
+                    }
+                }
+                updateTimer.Restart();
             }
 
             // done

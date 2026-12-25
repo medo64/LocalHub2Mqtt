@@ -93,9 +93,6 @@ public sealed class LeakSensorDevice : Device {
                     method = "LeakSensor.getState",
                     targetDevice = YLDeviceInformation.ID,
                     token = YLDeviceInformation.Token,
-                    msgid = Guid.CreateVersion7().ToString(),
-                    time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                    @params = new { }
                 })
             )
         ];
@@ -122,6 +119,7 @@ public sealed class LeakSensorDevice : Device {
                 device_class = "moisture",
                 payload_off = "DRY",
                 payload_on = "WET",
+                expire_after= 300,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -139,6 +137,7 @@ public sealed class LeakSensorDevice : Device {
     /// </summary>
     public override IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
         if (State is not null) {
+            Log.Debug($"{nameof(SwitchDevice)} {this}: HA requesting state update to {State}");
             yield return new MqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
                 State switch {

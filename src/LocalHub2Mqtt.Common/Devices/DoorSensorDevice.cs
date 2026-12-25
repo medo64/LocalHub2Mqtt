@@ -3,7 +3,6 @@ namespace LocalHub2Mqtt;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using LocalHub2Mqtt;
 using Serilog;
 
 /// <summary>
@@ -20,7 +19,7 @@ public sealed class DoorSensorDevice : Device {
     /// <summary>
     /// Gets state of door.
     /// </summary>
-    public DoorState? DoorState { get; private set; }
+    public DoorState? State { get; private set; }
 
 
     #region Updates
@@ -49,14 +48,14 @@ public sealed class DoorSensorDevice : Device {
             if ("DoorSensor.setState".Equals(jsonEvent)) {
                 var jsonState = JsonHelpers.GetString(jsonDocument, "data", "state", "state");
                 var newState = jsonState switch {
-                    "open" => LocalHub2Mqtt.DoorState.Open,
-                    "closed" => LocalHub2Mqtt.DoorState.Closed,
+                    "open" => DoorState.Open,
+                    "closed" => DoorState.Closed,
                     _ => default(DoorState?),
                 };
-                if ((newState is not null) && (DoorState != newState)) {
-                    DoorState = newState;
+                if ((newState is not null) && (State != newState)) {
+                    State = newState;
                     anyUpdate = true;
-                    Log.Information($"{nameof(DoorSensorDevice)} {this}: YL report updated state to {DoorState}");
+                    Log.Information($"{nameof(DoorSensorDevice)} {this}: YL report updated state to {State}");
                 }
             }
         } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
@@ -64,14 +63,14 @@ public sealed class DoorSensorDevice : Device {
             if ("DoorSensor.getState".Equals(jsonMethod)) {
                 var jsonState = JsonHelpers.GetString(jsonDocument, "data", "state", "state");
                 var newState = jsonState switch {
-                    "open" => LocalHub2Mqtt.DoorState.Open,
-                    "closed" => LocalHub2Mqtt.DoorState.Closed,
+                    "open" => DoorState.Open,
+                    "closed" => DoorState.Closed,
                     _ => default(DoorState?),
                 };
-                if ((newState is not null) && (DoorState != newState)) {
-                    DoorState = newState;
+                if ((newState is not null) && (State != newState)) {
+                    State = newState;
                     anyUpdate = true;
-                    Log.Information($"{nameof(DoorSensorDevice)} {this}: YL response updated state to {DoorState}");
+                    Log.Information($"{nameof(DoorSensorDevice)} {this}: YL response updated state to {State}");
                 }
             }
         }
@@ -98,9 +97,6 @@ public sealed class DoorSensorDevice : Device {
                     method = "DoorSensor.getState",
                     targetDevice = YLDeviceInformation.ID,
                     token = YLDeviceInformation.Token,
-                    msgid = Guid.CreateVersion7().ToString(),
-                    time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                    @params = new { }
                 })
             )
         ];
@@ -127,6 +123,7 @@ public sealed class DoorSensorDevice : Device {
                 device_class = "door",
                 payload_on = "OPEN",
                 payload_off = "CLOSED",
+                expire_after = 300,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -143,14 +140,17 @@ public sealed class DoorSensorDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
-        yield return new MqttMessage(
-            $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
-            this.DoorState switch {
-                LocalHub2Mqtt.DoorState.Closed => "CLOSED",
-                LocalHub2Mqtt.DoorState.Open => "OPEN",
-                _ => "UNKNOWN",
-            }
-        );
+        if (State is not null) {
+            Log.Debug($"{nameof(SwitchDevice)} {this}: HA requesting state update to {State}");
+            yield return new MqttMessage(
+                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
+                State switch {
+                    DoorState.Closed => "CLOSED",
+                    DoorState.Open => "OPEN",
+                    _ => "",
+                }
+            );
+        }
 
         foreach (var message in base.ComposeHAStateSetMqttMessage()) { yield return message; }
     }

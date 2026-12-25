@@ -8,11 +8,11 @@ public enum DoorState {
     /// <summary>
     /// Door is closed.
     /// </summary>
-    Closed = 1,
+    Closed = 0,
 
     /// <summary>
     /// Door is open.
     /// </summary>
-    Open = 2,
+    Open = 1,
 
 }

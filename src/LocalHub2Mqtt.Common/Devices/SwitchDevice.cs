@@ -3,7 +3,6 @@ namespace LocalHub2Mqtt;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using LocalHub2Mqtt;
 using Serilog;
 
 /// <summary>
@@ -20,7 +19,7 @@ public sealed class SwitchDevice : Device {
     /// <summary>
     /// Gets switch state.
     /// </summary>
-    public SwitchState? SwitchState { get; private set; }
+    public SwitchState? State { get; private set; }
 
 
     #region Updates
@@ -49,14 +48,14 @@ public sealed class SwitchDevice : Device {
             if ("Switch.setState".Equals(jsonEvent)) {
                 var jsonState = JsonHelpers.GetString(jsonDocument, "data", "state");
                 var newState = jsonState switch {
-                    "open" => LocalHub2Mqtt.SwitchState.On,
-                    "closed" => LocalHub2Mqtt.SwitchState.Off,
+                    "open" => SwitchState.On,
+                    "closed" => SwitchState.Off,
                     _ => default(SwitchState?),
                 };
-                if ((newState is not null) && (SwitchState != newState)) {
-                    SwitchState = newState;
+                if ((newState is not null) && (State != newState)) {
+                    State = newState;
                     anyUpdate = true;
-                    Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated state to {SwitchState}");
+                    Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated state to {State}");
                 }
             }
         } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
@@ -64,14 +63,14 @@ public sealed class SwitchDevice : Device {
             if ("Switch.getState".Equals(jsonMethod)) {
                 var jsonState = JsonHelpers.GetString(jsonDocument, "data", "state");
                 var newState = jsonState switch {
-                    "open" => LocalHub2Mqtt.SwitchState.On,
-                    "closed" => LocalHub2Mqtt.SwitchState.Off,
+                    "open" => SwitchState.On,
+                    "closed" => SwitchState.Off,
                     _ => default(SwitchState?),
                 };
-                if ((newState is not null) && (SwitchState != newState)) {
-                    SwitchState = newState;
+                if ((newState is not null) && (State != newState)) {
+                    State = newState;
                     anyUpdate = true;
-                    Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated state to {SwitchState}");
+                    Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated state to {State}");
                 }
             }
         }
@@ -98,14 +97,14 @@ public sealed class SwitchDevice : Device {
     protected override void ProcessHAStateUpdate(MqttMessage message, ref bool anyUpdate) {
         if ("set".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var newState = message.Payload switch {
-                "OFF" => LocalHub2Mqtt.SwitchState.Off,
-                "ON" => LocalHub2Mqtt.SwitchState.On,
-                _ => default(LocalHub2Mqtt.SwitchState?),
+                "OFF" => SwitchState.Off,
+                "ON" => SwitchState.On,
+                _ => default(SwitchState?),
             };
-            if ((newState is not null) && (SwitchState != newState)) {
-                SwitchState = newState;
+            if ((newState is not null) && (State != newState)) {
+                State = newState;
                 anyUpdate = true;
-                Log.Information($"{nameof(SwitchDevice)} {this}: HA updated state to {SwitchState}");
+                Log.Information($"{nameof(SwitchDevice)} {this}: HA updated state to {State}");
             }
         }
 
@@ -123,9 +122,6 @@ public sealed class SwitchDevice : Device {
                     method = "Switch.getState",
                     targetDevice = YLDeviceInformation.ID,
                     token = YLDeviceInformation.Token,
-                    msgid = Guid.CreateVersion7().ToString(),
-                    time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                    @params = new { }
                 })
             )
         ];
@@ -136,14 +132,14 @@ public sealed class SwitchDevice : Device {
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
     public override IEnumerable<MqttMessage> ComposeYLStateSetMqttMessage(string netId) {
-        if (SwitchState is not null) {
+        if (State is not null) {
             yield return new MqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
                     method = "Switch.setState",
                     targetDevice = YLDeviceInformation.ID,
                     token = YLDeviceInformation.Token,
                     @params = new {
-                        state = (SwitchState.Value == LocalHub2Mqtt.SwitchState.On) ? "open" : "close"
+                        state = (State.Value == SwitchState.On) ? "open" : "close"
                     }
                 })
             );
@@ -166,7 +162,8 @@ public sealed class SwitchDevice : Device {
                 payload_off = "OFF",
                 state_on = "ON",
                 state_off = "OFF",
-                optimistic= true,
+                optimistic = true,
+                expire_after = 300,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -183,15 +180,17 @@ public sealed class SwitchDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
-        Log.Information($"{nameof(SwitchDevice)} {this}: HA requesting state update to {SwitchState}");
-        yield return new MqttMessage(
-            $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/state",
-            this.SwitchState switch {
-                LocalHub2Mqtt.SwitchState.On => "ON",
-                LocalHub2Mqtt.SwitchState.Off => "OFF",
-                _ => "UNKNOWN",
-            }
-        );
+        if (State is not null) {
+            Log.Debug($"{nameof(SwitchDevice)} {this}: HA requesting state update to {State}");
+            yield return new MqttMessage(
+                $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/state",
+                State switch {
+                    SwitchState.On => "ON",
+                    SwitchState.Off => "OFF",
+                    _ => "",
+                }
+            );
+        }
 
         foreach (var message in base.ComposeHAStateSetMqttMessage()) { yield return message; }
     }

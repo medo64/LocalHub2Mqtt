@@ -109,9 +109,6 @@ public sealed class YoLinkTHSensorDevice : Device {
                     method = "THSensor.getState",
                     targetDevice = YLDeviceInformation.ID,
                     token = YLDeviceInformation.Token,
-                    msgid = Guid.CreateVersion7().ToString(),
-                    time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                    @params = new { }
                 })
             )
         ];
@@ -138,6 +135,7 @@ public sealed class YoLinkTHSensorDevice : Device {
                 device_class = "temperature",
                 state_class = "measurement",
                 unit_of_measurement = "°C",
+                expire_after = 300,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -156,6 +154,7 @@ public sealed class YoLinkTHSensorDevice : Device {
                 device_class = "humidity",
                 state_class = "measurement",
                 unit_of_measurement = "%",
+                expire_after = 300,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -172,14 +171,14 @@ public sealed class YoLinkTHSensorDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
-        if (Temperature != null) {
+        if (Temperature is not null) {
             yield return new MqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/temperature",
                 Temperature.Value.ToString("0.0", CultureInfo.InvariantCulture)
             );
         }
 
-        if (Humidity != null) {
+        if (Humidity is not null) {
             yield return new MqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/humidity",
                 Humidity.Value.ToString("0.0", CultureInfo.InvariantCulture)

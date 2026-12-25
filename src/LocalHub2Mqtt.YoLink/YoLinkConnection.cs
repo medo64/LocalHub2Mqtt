@@ -105,10 +105,11 @@ public sealed class YoLinkConnection : IDisposable {
 
         while (!cancellationToken.IsCancellationRequested) {
             // update state every minute or so
-            if (updateTimer.Elapsed.TotalSeconds >= 60) {
+            if (updateTimer.Elapsed.TotalSeconds >= 15) {
                 foreach (var deviceEntry in DevicesById) {
                     var device = deviceEntry.Value;
-                    if (device.LastStateUpdate.TotalSeconds > 60) {
+                    if (device.LastYLStateUpdate.TotalSeconds > 60) {
+                        Log.Verbose($"{Thread.Name}: Updating inactive YL {device}");
                         foreach (var mqttMessage in device.ComposeYLStateGetMqttMessage(NetId)) {
                             MqttApiThread.EnqueuePublish(mqttMessage);
                         }
