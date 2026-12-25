@@ -79,14 +79,37 @@ public sealed class DoorSensorDevice : Device {
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
     public override IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
-        return [];  // TODO
+        yield return new MqttMessage(
+            $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/door_state/config",
+            JsonSerializer.Serialize(new {
+                name = "State",
+                unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_door_state",
+                state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/door_state",
+                device_class = "door",
+                payload_on = "OPEN",
+                payload_off = "CLOSED",
+                device = new {
+                    identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                    name = HADeviceInformation.Name,
+                    manufacturer = HADeviceInformation.Manufacturer,
+                    model = HADeviceInformation.Model,
+                }
+            })
+        );
     }
 
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<MqttMessage> ComposeHAStateUpdateMqttMessage() {
-        return [];  // TODO
+        yield return new MqttMessage(
+            $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/door_state",
+            this.DoorState switch {
+                LocalHub2Mqtt.DoorState.Closed => "CLOSED",
+                LocalHub2Mqtt.DoorState.Open => "OPEN",
+                _ => "UNKNOWN",
+            }
+        );
     }
 
     #endregion Updates
