@@ -209,8 +209,8 @@ public abstract class Device {
                     state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
                     entity_category = "diagnostic",
                     device_class = "battery",
-                    payload_on = "ON",
-                    payload_off = "OFF",
+                    payload_off = "NORMAL",
+                    payload_on = "LOW",
                     icon = "mdi:battery-alert",
                     device = new {
                         identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
@@ -244,7 +244,12 @@ public abstract class Device {
             if (LowBatteryAlarm != null) {
                 yield return new MqttMessage(
                     $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
-                    LowBatteryAlarm.Value ? "ON" : "OFF"
+                    LowBatteryAlarm.Value ? "LOW" : "NORMAL"
+                );
+            } else if (BatteryPercent != null) {
+                yield return new MqttMessage(
+                    $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                    BatteryPercent == 0 ? "LOW" : "NORMAL"
                 );
             }
         }
