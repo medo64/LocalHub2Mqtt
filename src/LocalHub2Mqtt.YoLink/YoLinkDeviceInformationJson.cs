@@ -39,6 +39,7 @@ internal record YoLinkDeviceInformationJson {
     /// <returns></returns>
     public YLDeviceInformation AsYoLinkDeviceInformation() {
         var hasBattery = Type switch {
+            "DoorSensor" => true,
             "THSensor" => true,
             _ => default(bool?),
         };
