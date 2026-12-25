@@ -81,7 +81,7 @@ public abstract class Device {
         if (json == null) { return; }
 
         if ("report".Equals(message.TopicKind, StringComparison.Ordinal)) {
-            var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
+            var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "loraInfo", "signal") ?? JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
             if ((newLoraSignalStrength != null) && (LoraSignalStrength != newLoraSignalStrength)) {
                 LoraSignalStrength = newLoraSignalStrength;
                 anyUpdate = true;
