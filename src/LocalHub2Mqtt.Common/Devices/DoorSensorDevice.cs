@@ -2,14 +2,13 @@ namespace LocalHub2Mqtt;
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Net.Http.Headers;
 using System.Text.Json;
 using LocalHub2Mqtt;
 using Serilog;
 
 /// <summary>
 /// Door sensor.
+/// https://doc.yosmart.com/docs/yolinkapi/DoorSensor
 /// </summary>
 public sealed class DoorSensorDevice : Device {
 

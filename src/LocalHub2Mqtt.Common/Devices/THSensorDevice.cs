@@ -8,6 +8,7 @@ using Serilog;
 
 /// <summary>
 /// Temperature and humidity sensor.
+/// https://doc.yosmart.com/docs/yolinkapi/THSensor
 /// </summary>
 public sealed class YoLinkTHSensorDevice : Device {
 

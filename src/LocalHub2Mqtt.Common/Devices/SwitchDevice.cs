@@ -2,13 +2,13 @@ namespace LocalHub2Mqtt;
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Text.Json;
 using LocalHub2Mqtt;
 using Serilog;
 
 /// <summary>
 /// Switch device.
+/// https://doc.yosmart.com/docs/yolinkapi/Switch
 /// </summary>
 public sealed class SwitchDevice : Device {
 
