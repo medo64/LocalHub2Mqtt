@@ -246,18 +246,18 @@ public abstract class Device {
         }
 
         if (YLDeviceInformation.HasBattery == true) {
-            if (BatteryPercent != null) {
+            if (BatteryPercent is not null) {
                 yield return new MqttMessage(
                     $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
                     BatteryPercent.Value.ToString("0", CultureInfo.InvariantCulture)
                 );
             }
-            if (LowBatteryAlarm != null) {
+            if (LowBatteryAlarm is not null) {
                 yield return new MqttMessage(
                     $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
                     LowBatteryAlarm.Value ? "LOW" : "NORMAL"
                 );
-            } else if (BatteryPercent != null) {
+            } else if (BatteryPercent is not null) {
                 yield return new MqttMessage(
                     $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
                     BatteryPercent == 0 ? "LOW" : "NORMAL"
@@ -298,6 +298,7 @@ public abstract class Device {
         return deviceInformation.Type switch {
             "DoorSensor" => new DoorSensorDevice(deviceInformation),
             "LeakSensor" => new LeakSensorDevice(deviceInformation),
+            "Outlet" => new OutletDevice(deviceInformation),
             "Switch" => new SwitchDevice(deviceInformation),
             "THSensor" => new YoLinkTHSensorDevice(deviceInformation),
             "VibrationSensor" => new VibrationSensorDevice(deviceInformation),

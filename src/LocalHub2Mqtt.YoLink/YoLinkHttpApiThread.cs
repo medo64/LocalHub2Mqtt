@@ -145,7 +145,7 @@ internal sealed class YoLinkHttpApiThread {
                                     Log.Debug($"{Thread.Name}: Updated device information {curDeviceEntry.Value}");
                                     DeviceInformationUpdated?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo.AsYoLinkDeviceInformation()));
                                 } else {
-                                    Log.Debug($"{Thread.Name}: No update to device {curDeviceEntry.Value}");
+                                    Log.Verbose($"{Thread.Name}: No update to device {curDeviceEntry.Value}");
                                 }
                             }
                         }
