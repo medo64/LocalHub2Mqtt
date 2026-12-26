@@ -298,6 +298,7 @@ public abstract class Device {
         return deviceInformation.Type switch {
             "DoorSensor" => new DoorSensorDevice(deviceInformation),
             "LeakSensor" => new LeakSensorDevice(deviceInformation),
+            "MotionSensor" => new MotionSensorDevice(deviceInformation),
             "Outlet" => new OutletDevice(deviceInformation),
             "Switch" => new SwitchDevice(deviceInformation),
             "THSensor" => new YoLinkTHSensorDevice(deviceInformation),
