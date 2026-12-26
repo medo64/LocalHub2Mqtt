@@ -40,6 +40,7 @@ internal record YoLinkDeviceInformationJson {
     public YLDeviceInformation AsYoLinkDeviceInformation() {
         var hasBattery = Type switch {
             "DoorSensor" => true,
+            "Dimmer" => true,
             "LeakSensor" => true,
             "MotionSensor" => true,
             "Outlet" => false,

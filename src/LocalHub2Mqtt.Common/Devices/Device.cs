@@ -296,6 +296,7 @@ public abstract class Device {
     /// <param name="ylDeviceToken">YoLink device token.</param>
     public static Device Create(YLDeviceInformation deviceInformation) {
         return deviceInformation.Type switch {
+            "Dimmer" => new DimmerDevice(deviceInformation),
             "DoorSensor" => new DoorSensorDevice(deviceInformation),
             "LeakSensor" => new LeakSensorDevice(deviceInformation),
             "MotionSensor" => new MotionSensorDevice(deviceInformation),
