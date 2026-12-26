@@ -26,6 +26,7 @@ public sealed class OutletDevice : Device {
     /// Gets power usage.
     /// </summary>
     public double? Power { get; private set; }
+    private bool PowerSetup = false;
 
 
     #region Updates
@@ -192,26 +193,6 @@ public sealed class OutletDevice : Device {
             })
         );
 
-        yield return new MqttMessage(
-            $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power/config",
-            JsonSerializer.Serialize(new {
-                name = "Power",
-                unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_power",
-                state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power",
-                device_class = "power",
-                state_class = "measurement",
-                unit_of_measurement = "W",
-                suggested_display_precision = 1,
-                expire_after = 300,
-                device = new {
-                    identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
-                    name = HADeviceInformation.Name,
-                    manufacturer = HADeviceInformation.Manufacturer,
-                    model = HADeviceInformation.Model,
-                }
-            })
-        );
-
         foreach (var message in base.ComposeHADeviceSetupMqttMessage()) { yield return message; }
     }
 
@@ -229,6 +210,29 @@ public sealed class OutletDevice : Device {
                     _ => "",
                 }
             );
+        }
+
+        if ((Power is not null) && !PowerSetup) {
+            yield return new MqttMessage(
+                $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power/config",
+                JsonSerializer.Serialize(new {
+                    name = "Power",
+                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_power",
+                    state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power",
+                    device_class = "power",
+                    state_class = "measurement",
+                    unit_of_measurement = "W",
+                    suggested_display_precision = 1,
+                    expire_after = 300,
+                    device = new {
+                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                        name = HADeviceInformation.Name,
+                        manufacturer = HADeviceInformation.Manufacturer,
+                        model = HADeviceInformation.Model,
+                    }
+                })
+            );
+            PowerSetup = true;
         }
 
         if (Power is not null) {
