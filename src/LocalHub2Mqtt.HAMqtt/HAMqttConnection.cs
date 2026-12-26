@@ -20,7 +20,6 @@ public sealed partial class HAMqttConnection : IDisposable {
     /// Creates a new instance.
     /// </summary>
     /// <param name="host">MQTT server host name.</param>
-    /// <param name="port">MQTT server port.</param>
     /// <param name="user">MQTT server user name.</param>
     /// <param name="password">MQTT server password.</param>
     public HAMqttConnection(string host, string user, string password)

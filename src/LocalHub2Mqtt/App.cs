@@ -2,10 +2,7 @@ namespace LocalHub2Mqtt;
 
 using System;
 using System.CommandLine;
-using System.ComponentModel.Design.Serialization;
-using System.Formats.Asn1;
 using System.Globalization;
-using System.Net;
 using System.Reflection;
 using System.Threading;
 using Serilog;
@@ -21,7 +18,7 @@ internal static class App {
             Arity = ArgumentArity.ExactlyOne,
         };
 
-        var localhubIpOption = new Option<string?>("--localhub-ip") {
+        var localhubHostOption = new Option<string?>("--localhub-host") {
             Description = "Local Hub IP address",
             Arity = ArgumentArity.ExactlyOne,
         };
@@ -41,8 +38,13 @@ internal static class App {
             Arity = ArgumentArity.ExactlyOne,
         };
 
-        var mqttIpOption = new Option<string?>("--mqtt-ip") {
+        var mqttHostOption = new Option<string?>("--mqtt-host") {
             Description = "Home Assistant MQTT IP address",
+            Arity = ArgumentArity.ExactlyOne,
+        };
+
+        var mqttPortOption = new Option<string?>("--mqtt-port") {
+            Description = "Home Assistant MQTT port",
             Arity = ArgumentArity.ExactlyOne,
         };
 
@@ -57,11 +59,12 @@ internal static class App {
         };
 
         var rootCommand = new RootCommand(assemblyName.Name ?? "") {
-            localhubIpOption,
+            localhubHostOption,
             localhubNetOption,
             localhubClientOption,
             localhubSecretOption,
-            mqttIpOption,
+            mqttHostOption,
+            mqttPortOption,
             mqttUsernameOption,
             mqttPasswordOption,
             logLevelOption,
@@ -74,17 +77,18 @@ internal static class App {
 
         Log.Information($"Starting {assemblyName.Name} {assemblyName.Version?.ToString(3)} (LOG_LEVEL={logLevel})");
 
-        var localhubIp = GetParsedValue(parseResult.GetValue(localhubIpOption), "LOCALHUB_IP", default(IPAddress));
-        if (localhubIp == null) {
-            Log.Error("Cannot determine Local Hub IP (LOCALHUB_IP, --localhub-ip)");
+        var localhubHost = GetParsedValue(parseResult.GetValue(localhubHostOption), "LOCALHUB_HOST", default(string));
+        if (string.IsNullOrEmpty(localhubHost)) {
+            Log.Error("Cannot determine Local Hub host (LOCALHUB_HOST, --localhub-host)");
             return 1;
         } else {
-            Log.Debug($"LOCALHUB_IP={localhubIp}");
+            // TODO validate host resolves to IP
+            Log.Debug($"LOCALHUB_HOST={localhubHost}");
         }
 
         var localhubNet = GetParsedValue(parseResult.GetValue(localhubNetOption), "LOCALHUB_NET", default(string));
-        if (localhubNet == null) {
-            Log.Error("Cannot determine Local Hub IP (LOCALHUB_NET, --localhub-net)");
+        if (string.IsNullOrEmpty(localhubNet)) {
+            Log.Error("Cannot determine Local Hub net (LOCALHUB_NET, --localhub-net)");
             return 1;
         } else {
             Log.Debug($"LOCALHUB_NET={localhubNet}");
@@ -106,12 +110,21 @@ internal static class App {
             Log.Debug($"LOCALHUB_SECRET=...");
         }
 
-        var mqttIp = GetParsedValue(parseResult.GetValue(mqttIpOption), "HA_MQTT_IP", default(IPAddress));
-        if (mqttIp == null) {
-            Log.Error("Cannot determine Home Assistant MQTT IP (HA_MQTT_IP, --mqtt-ip)");
+        var mqttHost = GetParsedValue(parseResult.GetValue(mqttHostOption), "HA_MQTT_HOST", default(string));
+        if (string.IsNullOrEmpty(mqttHost)) {
+            Log.Error("Cannot determine Home Assistant MQTT host (HA_MQTT_HOST, --mqtt-host)");
             return 1;
         } else {
-            Log.Debug($"HA_MQTT_IP={mqttIp}");
+            // TODO validate host resolves to IP
+            Log.Debug($"HA_MQTT_HOST={mqttHost}");
+        }
+
+        var mqttPort = GetParsedValue(parseResult.GetValue(mqttHostOption), "HA_MQTT_PORT", 1883);
+        if ((mqttPort is null) || (mqttPort is <= 0 or > 65535)) {
+            Log.Error("Cannot determine Home Assistant MQTT port (HA_MQTT_PORT, --mqtt-port)");
+            return 1;
+        } else {
+            Log.Debug($"HA_MQTT_PORT={mqttPort}");
         }
 
         var mqttUserName = GetParsedValue(parseResult.GetValue(mqttUsernameOption), "HA_MQTT_USERNAME", default(string));
@@ -130,7 +143,7 @@ internal static class App {
             Log.Debug($"HA_MQTT_PASSWORD=...");
         }
 
-        using var engine = new Engine(localhubIp.ToString(), localhubNet, localhubClient, localhubSecret, mqttIp, mqttUserName, mqttPassword);
+        using var engine = new Engine(localhubHost.ToString(), localhubNet, localhubClient, localhubSecret, mqttHost, mqttPort.Value, mqttUserName, mqttPassword);
         engine.Start();
 
         Console.CancelKeyPress += (sender, e) => {
@@ -163,13 +176,13 @@ internal static class App {
 #endif
     }
 
-    private static IPAddress? GetParsedValue(string? commandLineValue, string envVariableName, IPAddress? defaultValue) {
+    private static int? GetParsedValue(string? commandLineValue, string envVariableName, int? defaultValue) {
         var parsedValue = commandLineValue ??= Environment.GetEnvironmentVariable(envVariableName)?.Trim();
         if (!string.IsNullOrEmpty(parsedValue)) {
-            if (IPAddress.TryParse(parsedValue, out var ip)) {
+            if (int.TryParse(parsedValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ip)) {
                 return ip;
             } else {
-                Log.Warning($"Cannot convert '{envVariableName}' to IP Address");
+                Log.Warning($"Cannot convert '{envVariableName}' to integer");
             }
         }
         return defaultValue;

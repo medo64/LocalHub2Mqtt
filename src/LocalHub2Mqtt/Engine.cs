@@ -3,13 +3,14 @@ namespace LocalHub2Mqtt;
 using System;
 using System.Collections.Concurrent;
 using System.Net;
+using MQTTnet.Protocol;
 using Serilog;
 
 internal sealed class Engine : IDisposable {
 
-    public Engine(string localhubHost, string localhubNet, string localhubClient, string localhubSecret, IPAddress mqttIp, string mqttUserName, string mqttPassword) {
+    public Engine(string localhubHost, string localhubNet, string localhubClient, string localhubSecret, string mqttHost, int mqttPort, string mqttUserName, string mqttPassword) {
         YLConnection = new YoLinkConnection(localhubHost, localhubNet, localhubClient, localhubSecret);
-        HAConnection = new HAMqttConnection(mqttIp.ToString(), mqttUserName, mqttPassword);
+        HAConnection = new HAMqttConnection(mqttHost, mqttPort, mqttUserName, mqttPassword);
     }
 
     private readonly YoLinkConnection YLConnection;
