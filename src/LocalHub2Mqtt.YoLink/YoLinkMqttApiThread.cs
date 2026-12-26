@@ -140,14 +140,14 @@ internal sealed class YoLinkMqttApiThread {
 
             // request updates as needed
             if ((MqttClient != null) && MqttClient.IsConnected) {
-                while (PublishQueue.TryDequeue(out var mqttMessage)) {
+                while (PublishQueue.TryDequeue(out var queuedMessage)) {
                     var message = new MqttApplicationMessageBuilder()
-                        .WithTopic(mqttMessage.Topic)
-                        .WithPayload(mqttMessage.Payload)
+                        .WithTopic(queuedMessage.Topic)
+                        .WithPayload(queuedMessage.Payload)
                         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
                     MqttClient.PublishAsync(message).ConfigureAwait(false).GetAwaiter().GetResult();
-                    Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
+                    Log.Verbose($"{Thread.Name}: Published topic {queuedMessage.Topic} {queuedMessage.Payload}");
                 }
             }
 

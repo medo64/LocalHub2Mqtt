@@ -38,18 +38,7 @@ internal record YoLinkDeviceInformationJson {
     /// </summary>
     /// <returns></returns>
     public YLDeviceInformation AsYoLinkDeviceInformation() {
-        var hasBattery = Type switch {
-            "DoorSensor" => true,
-            "Dimmer" => true,
-            "LeakSensor" => true,
-            "MotionSensor" => true,
-            "Outlet" => false,
-            "Switch" => false,
-            "THSensor" => true,
-            "VibrationSensor" => true,
-            _ => default(bool?),
-        };
-        return new YLDeviceInformation(DeviceId, Token, Name, Type, hasBattery);
+        return new YLDeviceInformation(DeviceId, Token, Name, Type);
     }
 
     public override string ToString() {

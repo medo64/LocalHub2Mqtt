@@ -47,11 +47,13 @@ public abstract class Device {
     /// Gets battery level.
     /// </summary>
     public int? BatteryPercent { get; private set; }
+    private bool BatteryPercentSetup = false;
 
     /// <summary>
     /// Gets if battery level is low.
     /// </summary>
     public bool? LowBatteryAlarm { get; private set; }
+    private bool LowBatteryAlarmSetup = false;
 
 
     private DateTimeOffset? LastYLStateUpdateTime;
@@ -180,7 +182,7 @@ public abstract class Device {
                 device_class = "signal_strength",
                 state_class = "measurement",
                 unit_of_measurement = "dBm",
-                expire_after= 300,
+                expire_after = 300,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -189,49 +191,6 @@ public abstract class Device {
                 }
             })
         );
-
-        if (YLDeviceInformation.HasBattery == true) {
-            yield return new MqttMessage(
-                $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery/config",
-                JsonSerializer.Serialize(new {
-                    name = "Battery",
-                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery",
-                    state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
-                    entity_category = "diagnostic",
-                    device_class = "battery",
-                    state_class = "measurement",
-                    unit_of_measurement = "%",
-                    expire_after= 300,
-                    device = new {
-                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
-                        name = HADeviceInformation.Name,
-                        manufacturer = HADeviceInformation.Manufacturer,
-                        model = HADeviceInformation.Model,
-                    }
-                })
-            );
-
-            yield return new MqttMessage(
-                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low/config",
-                JsonSerializer.Serialize(new {
-                    name = "Battery",
-                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery_low",
-                    state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
-                    entity_category = "diagnostic",
-                    device_class = "battery",
-                    payload_off = "NORMAL",
-                    payload_on = "LOW",
-                    icon = "mdi:battery-alert",
-                    expire_after= 300,
-                    device = new {
-                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
-                        name = HADeviceInformation.Name,
-                        manufacturer = HADeviceInformation.Manufacturer,
-                        model = HADeviceInformation.Model,
-                    }
-                })
-            );
-        }
     }
 
     /// <summary>
@@ -245,24 +204,71 @@ public abstract class Device {
             );
         }
 
-        if (YLDeviceInformation.HasBattery == true) {
-            if (BatteryPercent is not null) {
-                yield return new MqttMessage(
-                    $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
-                    BatteryPercent.Value.ToString("0", CultureInfo.InvariantCulture)
-                );
-            }
-            if (LowBatteryAlarm is not null) {
-                yield return new MqttMessage(
-                    $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
-                    LowBatteryAlarm.Value ? "LOW" : "NORMAL"
-                );
-            } else if (BatteryPercent is not null) {
-                yield return new MqttMessage(
-                    $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
-                    BatteryPercent == 0 ? "LOW" : "NORMAL"
-                );
-            }
+        if ((BatteryPercent is not null) && !BatteryPercentSetup) {
+            yield return new MqttMessage(
+                $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery/config",
+                JsonSerializer.Serialize(new {
+                    name = "Battery",
+                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery",
+                    state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
+                    entity_category = "diagnostic",
+                    device_class = "battery",
+                    state_class = "measurement",
+                    unit_of_measurement = "%",
+                    expire_after = 300,
+                    device = new {
+                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                        name = HADeviceInformation.Name,
+                        manufacturer = HADeviceInformation.Manufacturer,
+                        model = HADeviceInformation.Model,
+                    }
+                })
+            );
+            BatteryPercentSetup = true;
+        }
+
+        if ((LowBatteryAlarm is not null) && !LowBatteryAlarmSetup) {
+            yield return new MqttMessage(
+                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low/config",
+                JsonSerializer.Serialize(new {
+                    name = "Battery",
+                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery_low",
+                    state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                    entity_category = "diagnostic",
+                    device_class = "battery",
+                    payload_off = "NORMAL",
+                    payload_on = "LOW",
+                    icon = "mdi:battery-alert",
+                    expire_after = 300,
+                    device = new {
+                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                        name = HADeviceInformation.Name,
+                        manufacturer = HADeviceInformation.Manufacturer,
+                        model = HADeviceInformation.Model,
+                    }
+                })
+            );
+            LowBatteryAlarmSetup = true;
+        }
+
+
+        if (BatteryPercent is not null) {
+            yield return new MqttMessage(
+                $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
+                BatteryPercent.Value.ToString("0", CultureInfo.InvariantCulture)
+            );
+        }
+
+        if (LowBatteryAlarm is not null) {
+            yield return new MqttMessage(
+                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                LowBatteryAlarm.Value ? "LOW" : "NORMAL"
+            );
+        } else if (BatteryPercent is not null) {
+            yield return new MqttMessage(
+                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                BatteryPercent == 0 ? "LOW" : "NORMAL"
+            );
         }
     }
 

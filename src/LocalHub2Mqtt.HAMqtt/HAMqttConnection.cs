@@ -168,7 +168,7 @@ public sealed partial class HAMqttConnection : IDisposable {
                         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
                     await MqttClient.PublishAsync(mqttMessage).ConfigureAwait(false);
-                    Log.Verbose($"{Thread.Name}: Published topic {mqttMessage.Topic} {mqttMessage.Payload}");
+                    Log.Verbose($"{Thread.Name}: Published topic {queuedMessage.Topic} {queuedMessage.Payload}");
                 }
             }
 
