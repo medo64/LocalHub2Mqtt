@@ -26,22 +26,22 @@ public sealed class MotionSensorDevice : Device {
 
     /// <summary>
     /// Updates device from YoLink message.
+    /// Will return any HA message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public override bool ProcessYLStateUpdate(MqttMessage message) {
-        var anyUpdate = false;
-        ProcessYLStateUpdate(message, ref anyUpdate);
-        return anyUpdate;
+    public override IEnumerable<HAMqttMessage> ProcessYLStateUpdate(YLMqttMessage message) {
+        return ProcessYLStateUpdate(message, anyUpdate: false);
     }
 
     /// <summary>
     /// Updates device from YoLink message.
+    /// Will return any HA message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
     /// <param name="anyUpdate">If true, an update has been made</param>
-    protected override void ProcessYLStateUpdate(MqttMessage message, ref bool anyUpdate) {
+    protected override IEnumerable<HAMqttMessage> ProcessYLStateUpdate(YLMqttMessage message, bool anyUpdate) {
         var jsonDocument = message.PayloadAsJsonDocument;
-        if (jsonDocument is null) { return; }
+        if (jsonDocument is null) { return []; }
 
         if ("report".Equals(message.TopicKind, StringComparison.Ordinal)) {
             if ("MotionSensor.setState".Equals(JsonHelpers.GetString(jsonDocument, "event"))) {
@@ -71,24 +71,25 @@ public sealed class MotionSensorDevice : Device {
             }
         }
 
-        base.ProcessYLStateUpdate(message, ref anyUpdate);
+        return base.ProcessYLStateUpdate(message, anyUpdate);
     }
 
     /// <summary>
     /// Updates device from HA message.
+    /// Will return any YoLink message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public override bool ProcessHAStateUpdate(MqttMessage message) {
-        return false;
+    public override IEnumerable<YLMqttMessage> ProcessHAStateUpdate(HAMqttMessage message) {
+        return [];
     }
 
     /// <summary>
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<MqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId) {
         return [
-            new MqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
+            new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
                     method = "MotionSensor.getState",
                     targetDevice = YLDeviceInformation.ID,
@@ -102,15 +103,15 @@ public sealed class MotionSensorDevice : Device {
     /// Returns MQTT message for state set.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<MqttMessage> ComposeYLStateSetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateSetMqttMessage(string netId) {
         return [];
     }
 
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
-    public override IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
-        yield return new MqttMessage(
+    public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
+        yield return new HAMqttMessage(
             $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state/config",
             JsonSerializer.Serialize(new {
                 name = "State",
@@ -135,10 +136,10 @@ public sealed class MotionSensorDevice : Device {
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
-    public override IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
+    public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         if (State is not null) {
             Log.Debug($"{nameof(SwitchDevice)} {this}: HA requesting state update to {State}");
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
                 State switch {
                     MotionState.Clear => "CLEAR",

@@ -46,7 +46,7 @@ internal sealed class YoLinkMqttApiThread {
     /// <summary>
     /// Event raised every time message is received.
     /// </summary>
-    public event Action<MqttMessageEventArgs>? MessageReceived;
+    public event Action<YLMqttMessageEventArgs>? MessageReceived;
 
 
     /// <summary>
@@ -75,7 +75,7 @@ internal sealed class YoLinkMqttApiThread {
     /// Enqueues publish message.
     /// </summary>
     /// <param name="message">Message to send.</param>
-    public void EnqueuePublish(MqttMessage message) {
+    public void EnqueueMessage(MqttMessage message) {
         PublishQueue.TryEnqueue(message);  // TODO: TryEnqueue and check for duplicates
     }
 
@@ -115,13 +115,13 @@ internal sealed class YoLinkMqttApiThread {
                     Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
-                        var mqttMessage = new MqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
+                        var mqttMessage = new YLMqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
                         Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
                         if (mqttMessage.Topic.StartsWith("ylsubnet/", StringComparison.Ordinal)) {
                             var topicParts = mqttMessage.Topic.Split('/');
                             if (topicParts.Length == 4) {
                                 var deviceID = topicParts[2];
-                                MessageReceived?.Invoke(new MqttMessageEventArgs(deviceID, mqttMessage));
+                                MessageReceived?.Invoke(new YLMqttMessageEventArgs(deviceID, mqttMessage));
                             }
                         }
                         return Task.CompletedTask;

@@ -10,26 +10,26 @@ using System.Text.Json;
 /// MQTT message.
 /// </summary>
 [DebuggerDisplay("{Topic} {Payload}")]
-public sealed record MqttMessage {
+public abstract record MqttMessage {
 
     /// <summary>
     /// Creates a new MQTT message.
     /// </summary>
     /// <param name="topic">Topic.</param>
-    /// <param name="jsonPayload">Payload.</param>
-    public MqttMessage(string topic, string jsonPayload) {
+    /// <param name="payload">Payload.</param>
+    protected MqttMessage(string topic, string payload) {
         Topic = topic;
-        Payload = jsonPayload;
+        Payload = payload;
     }
 
     /// <summary>
     /// Creates a new MQTT message.
     /// </summary>
     /// <param name="topic">Topic.</param>
-    /// <param name="jsonPayload">Payload.</param>
-    public MqttMessage(string topic, ReadOnlySequence<byte> jsonPayload) {
+    /// <param name="payload">Payload.</param>
+    protected MqttMessage(string topic, ReadOnlySequence<byte> payload) {
         Topic = topic;
-        Payload = Encoding.UTF8.GetString(jsonPayload);
+        Payload = Encoding.UTF8.GetString(payload);
     }
 
     /// <summary>

@@ -94,7 +94,21 @@ public sealed partial class HAMqttConnection : IDisposable {
     }
 
 
-    private UniqueTopicQueue PublishQueue = new("HA");
+    /// <summary>
+    /// Event triggered when device for HA needs to be sent.
+    /// </summary>
+    public event Action<YLMqttMessageEventArgs>? SendCrossMessage;
+
+    /// <summary>
+    /// Enqueues message.
+    /// </summary>
+    /// <param name="message">Message</param>
+    public void EnqueueMessage(HAMqttMessage message) {
+        PublishQueue.TryEnqueue(message);
+    }
+
+
+    private readonly UniqueTopicQueue PublishQueue = new("HA");
 
     private async void Run() {
         Log.Debug($"{Thread.Name}: Started");
@@ -133,7 +147,7 @@ public sealed partial class HAMqttConnection : IDisposable {
                     Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
 
                     MqttClient.ApplicationMessageReceivedAsync += (e) => {
-                        var mqttMessage = new MqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
+                        var mqttMessage = new HAMqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
                         Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
                         if ("homeassistant".Equals(mqttMessage.GetTopicPart(0), StringComparison.Ordinal)) {
                             var uniqueId = mqttMessage.GetTopicPart(2);
@@ -141,7 +155,7 @@ public sealed partial class HAMqttConnection : IDisposable {
                                 var idParts = uniqueId.Split('_');
                                 if (idParts.Length == 3) {
                                     var deviceId = idParts[1];
-                                    OnMqttMessageReceived(new MqttMessageEventArgs(deviceId, mqttMessage));
+                                    OnMqttMessageReceived(new HAMqttMessageEventArgs(deviceId, mqttMessage));
                                 }
                             }
                         }
@@ -193,9 +207,11 @@ public sealed partial class HAMqttConnection : IDisposable {
         Log.Debug($"{Thread.Name}: Stopped");
     }
 
-    private void OnMqttMessageReceived(MqttMessageEventArgs e) {
+    private void OnMqttMessageReceived(HAMqttMessageEventArgs e) {
         if (DevicesById.TryGetValue(e.DeviceID, out var curDevice)) {
-            curDevice.ProcessHAStateUpdate(e.Message);
+            foreach (var ylMessage in curDevice.ProcessHAStateUpdate(e.Message)) {
+                SendCrossMessage?.Invoke(new YLMqttMessageEventArgs(e.DeviceID, ylMessage));
+            }
         }
     }
 

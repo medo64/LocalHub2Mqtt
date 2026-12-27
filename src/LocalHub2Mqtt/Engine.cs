@@ -24,6 +24,9 @@ internal sealed class Engine : IDisposable {
         YLConnection.DeviceAdded += OnYLDeviceAdded;
         YLConnection.DeviceRemoved += OnYLDeviceRemoved;
         //YLConnection.DeviceUpdated += OnYLDeviceUpdated;
+        YLConnection.SendCrossMessage += OnYLSendCrossMessage;
+
+        HAConnection.SendCrossMessage += OnHASendCrossMessage;
 
         YLConnection.Start();
         HAConnection.Start();
@@ -61,5 +64,14 @@ internal sealed class Engine : IDisposable {
             HAConnection.RemoveDevice(oldDevice!);
         }
     }
+
+    private void OnHASendCrossMessage(YLMqttMessageEventArgs args) {
+        YLConnection.EnqueueMessage(args.Message);
+    }
+
+    private void OnYLSendCrossMessage(HAMqttMessageEventArgs args) {
+        HAConnection.EnqueueMessage(args.Message);
+    }
+
 
 }

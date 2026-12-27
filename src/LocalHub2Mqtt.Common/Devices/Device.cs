@@ -77,18 +77,20 @@ public abstract class Device {
 
     /// <summary>
     /// Updates device from YoLink message.
+    /// Will return any HA message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public abstract bool ProcessYLStateUpdate(MqttMessage message);
+    public abstract IEnumerable<HAMqttMessage> ProcessYLStateUpdate(YLMqttMessage message);
 
     /// <summary>
     /// Updates device from YoLink message.
+    /// Will return any HA message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
     /// <param name="anyUpdate">If true, an update has been made</param>
-    protected virtual void ProcessYLStateUpdate(MqttMessage message, ref bool anyUpdate) {
+    protected virtual IEnumerable<HAMqttMessage> ProcessYLStateUpdate(YLMqttMessage message, bool anyUpdate) {
         var json = message.PayloadAsJsonDocument;
-        if (json == null) { return; }
+        if (json == null) { return []; }
 
         if ("report".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "loraInfo", "signal") ?? JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
@@ -133,46 +135,48 @@ public abstract class Device {
         }
 
         LastYLStateUpdateTime = DateTimeOffset.UtcNow;
-        if (anyUpdate) {
-            YLStateUpdated?.Invoke(EventArgs.Empty);
-        }
+        if (anyUpdate) { YLStateUpdated?.Invoke(EventArgs.Empty); }
+
+        return [];
     }
 
     /// <summary>
     /// Updates device from HA message.
+    /// Will return any YoLink message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public abstract bool ProcessHAStateUpdate(MqttMessage message);
+    public abstract IEnumerable<YLMqttMessage> ProcessHAStateUpdate(HAMqttMessage message);
 
     /// <summary>
     /// Updates device from YoLink message.
+    /// Will return any YoLink message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
     /// <param name="anyUpdate">If true, an update has been made</param>
-    protected virtual void ProcessHAStateUpdate(MqttMessage message, ref bool anyUpdate) {
+    protected virtual IEnumerable<YLMqttMessage> ProcessHAStateUpdate(HAMqttMessage message, bool anyUpdate) {
         LastHAStateUpdateTime = DateTimeOffset.UtcNow;
-        if (anyUpdate) {
-            HAStateUpdated?.Invoke(EventArgs.Empty);
-        }
+        if (anyUpdate) { HAStateUpdated?.Invoke(EventArgs.Empty); }
+
+        return [];
     }
 
     /// <summary>
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public abstract IEnumerable<MqttMessage> ComposeYLStateGetMqttMessage(string netId);
+    public abstract IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId);
 
     /// <summary>
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public abstract IEnumerable<MqttMessage> ComposeYLStateSetMqttMessage(string netId);
+    public abstract IEnumerable<YLMqttMessage> ComposeYLStateSetMqttMessage(string netId);
 
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
-    public virtual IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
-        yield return new MqttMessage(
+    public virtual IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
+        yield return new HAMqttMessage(
             $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength/config",
             JsonSerializer.Serialize(new {
                 name = "Signal Strength",
@@ -196,16 +200,16 @@ public abstract class Device {
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
-    public virtual IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
+    public virtual IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         if (LoraSignalStrength is not null) {
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength",
                 LoraSignalStrength.Value.ToString("0", CultureInfo.InvariantCulture)
             );
         }
 
         if ((BatteryPercent is not null) && !BatteryPercentSetup) {
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery/config",
                 JsonSerializer.Serialize(new {
                     name = "Battery",
@@ -228,7 +232,7 @@ public abstract class Device {
         }
 
         if ((LowBatteryAlarm is not null) && !LowBatteryAlarmSetup) {
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low/config",
                 JsonSerializer.Serialize(new {
                     name = "Battery",
@@ -253,19 +257,19 @@ public abstract class Device {
 
 
         if (BatteryPercent is not null) {
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
                 BatteryPercent.Value.ToString("0", CultureInfo.InvariantCulture)
             );
         }
 
         if (LowBatteryAlarm is not null) {
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
                 LowBatteryAlarm.Value ? "LOW" : "NORMAL"
             );
         } else if (BatteryPercent is not null) {
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
                 BatteryPercent == 0 ? "LOW" : "NORMAL"
             );

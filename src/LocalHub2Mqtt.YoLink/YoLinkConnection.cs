@@ -97,6 +97,20 @@ public sealed class YoLinkConnection : IDisposable {
     public event Action<DeviceEventArgs>? DeviceRemoved;
 
 
+    /// <summary>
+    /// Event triggered when device for HA needs to be sent.
+    /// </summary>
+    public event Action<HAMqttMessageEventArgs>? SendCrossMessage;
+
+    /// <summary>
+    /// Enqueues message.
+    /// </summary>
+    /// <param name="message">Message</param>
+    public void EnqueueMessage(YLMqttMessage message) {
+        MqttApiThread.EnqueueMessage(message);
+    }
+
+
     private async void Run() {
         Log.Debug($"{Thread.Name}: Started");
         var cancellationToken = CancellationSource.Token;
@@ -111,7 +125,7 @@ public sealed class YoLinkConnection : IDisposable {
                     if (device.LastYLStateUpdate.TotalSeconds > 60) {
                         Log.Verbose($"{Thread.Name}: Updating inactive YL {device}");
                         foreach (var mqttMessage in device.ComposeYLStateGetMqttMessage(NetId)) {
-                            MqttApiThread.EnqueuePublish(mqttMessage);
+                            MqttApiThread.EnqueueMessage(mqttMessage);
                         }
                     }
                 }
@@ -131,11 +145,11 @@ public sealed class YoLinkConnection : IDisposable {
         DevicesById.TryAdd(newDevice.ID, newDevice);
         Log.Information($"{nameof(YoLinkConnection)}: Added device {newDevice}");
         foreach (var mqttMessage in newDevice.ComposeYLStateGetMqttMessage(NetId)) {
-            MqttApiThread.EnqueuePublish(mqttMessage);
+            MqttApiThread.EnqueueMessage(mqttMessage);
         }
         newDevice.HAStateUpdated += (_) => {
             foreach (var mqttMessage in newDevice.ComposeYLStateSetMqttMessage(NetId)) {
-                MqttApiThread.EnqueuePublish(mqttMessage);
+                MqttApiThread.EnqueueMessage(mqttMessage);
             }
         };
         DeviceAdded?.Invoke(new DeviceEventArgs(newDevice));
@@ -148,9 +162,11 @@ public sealed class YoLinkConnection : IDisposable {
         }
     }
 
-    private void OnMqttMessageReceived(MqttMessageEventArgs e) {
+    private void OnMqttMessageReceived(YLMqttMessageEventArgs e) {
         if (DevicesById.TryGetValue(e.DeviceID, out var curDevice)) {
-            curDevice.ProcessYLStateUpdate(e.Message);
+            foreach (var haMessage in curDevice.ProcessYLStateUpdate(e.Message)) {
+                SendCrossMessage?.Invoke(new HAMqttMessageEventArgs(e.DeviceID, haMessage));
+            }
         }
     }
 

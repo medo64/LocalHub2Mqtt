@@ -33,26 +33,26 @@ public sealed class OutletDevice : Device {
 
     /// <summary>
     /// Updates device from YoLink message.
+    /// Will return any HA message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public override bool ProcessYLStateUpdate(MqttMessage message) {
-        var anyUpdate = false;
-        ProcessYLStateUpdate(message, ref anyUpdate);
-        return anyUpdate;
+    public override IEnumerable<HAMqttMessage> ProcessYLStateUpdate(YLMqttMessage message) {
+        return ProcessYLStateUpdate(message, anyUpdate: false);
     }
 
     /// <summary>
     /// Updates device from YoLink message.
+    /// Will return any HA message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
     /// <param name="anyUpdate">If true, an update has been made</param>
-    protected override void ProcessYLStateUpdate(MqttMessage message, ref bool anyUpdate) {
+    protected override IEnumerable<HAMqttMessage> ProcessYLStateUpdate(YLMqttMessage message, bool anyUpdate) {
         var jsonDocument = message.PayloadAsJsonDocument;
-        if (jsonDocument is null) { return; }
+        if (jsonDocument is null) { return []; }
 
         if ("report".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var jsonEvent = JsonHelpers.GetString(jsonDocument, "event");
-            if ("Outlet.setState".Equals(jsonEvent)) {
+            if ("Outlet.setState".Equals(jsonEvent, StringComparison.Ordinal)) {
                 var newState = JsonHelpers.GetString(jsonDocument, "data", "state") switch {
                     "open" => OutletState.On,
                     "closed" => OutletState.Off,
@@ -94,26 +94,26 @@ public sealed class OutletDevice : Device {
             }
         }
 
-        base.ProcessYLStateUpdate(message, ref anyUpdate);
+        return base.ProcessYLStateUpdate(message, anyUpdate);
     }
 
 
     /// <summary>
     /// Updates device from HA message.
+    /// Will return any YoLink message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public override bool ProcessHAStateUpdate(MqttMessage message) {
-        var anyUpdate = false;
-        ProcessHAStateUpdate(message, ref anyUpdate);
-        return anyUpdate;
+    public override IEnumerable<YLMqttMessage> ProcessHAStateUpdate(HAMqttMessage message) {
+        return ProcessHAStateUpdate(message, anyUpdate: false);
     }
 
     /// <summary>
     /// Updates device from HA message.
+    /// Will return any YoLink message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
     /// <param name="anyUpdate">If true, an update has been made</param>
-    protected override void ProcessHAStateUpdate(MqttMessage message, ref bool anyUpdate) {
+    protected override IEnumerable<YLMqttMessage> ProcessHAStateUpdate(HAMqttMessage message, bool anyUpdate) {
         if ("set".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var newState = message.Payload switch {
                 "OFF" => OutletState.Off,
@@ -127,16 +127,16 @@ public sealed class OutletDevice : Device {
             }
         }
 
-        base.ProcessHAStateUpdate(message, ref anyUpdate);
+        return base.ProcessHAStateUpdate(message, anyUpdate);
     }
 
     /// <summary>
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<MqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId) {
         return [
-            new MqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
+            new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
                     method = "Outlet.getState",
                     targetDevice = YLDeviceInformation.ID,
@@ -150,9 +150,9 @@ public sealed class OutletDevice : Device {
     /// Returns MQTT message for state set.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<MqttMessage> ComposeYLStateSetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateSetMqttMessage(string netId) {
         if (State is not null) {
-            yield return new MqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
+            yield return new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
                     method = "Outlet.setState",
                     targetDevice = YLDeviceInformation.ID,
@@ -168,8 +168,8 @@ public sealed class OutletDevice : Device {
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
-    public override IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
-        yield return new MqttMessage(
+    public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
+        yield return new HAMqttMessage(
             $"homeassistant/switch/{HADeviceInformation.UniqueIdentifierBase}/state/config",
             JsonSerializer.Serialize(new {
                 name = "State",
@@ -199,10 +199,10 @@ public sealed class OutletDevice : Device {
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
-    public override IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
+    public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         if (State is not null) {
             Log.Debug($"{nameof(OutletDevice)} {this}: HA requesting state update to {State}");
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/switch/{HADeviceInformation.UniqueIdentifierBase}/state",
                 State switch {
                     OutletState.On => "ON",
@@ -213,7 +213,7 @@ public sealed class OutletDevice : Device {
         }
 
         if ((Power is not null) && !PowerSetup) {
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power/config",
                 JsonSerializer.Serialize(new {
                     name = "Power",
@@ -236,7 +236,7 @@ public sealed class OutletDevice : Device {
         }
 
         if (Power is not null) {
-            yield return new MqttMessage(
+            yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power",
                 Power.Value.ToString("0.0", CultureInfo.InvariantCulture)
             );

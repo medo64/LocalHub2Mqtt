@@ -21,25 +21,27 @@ public sealed class UnknownDevice : Device {
 
     /// <summary>
     /// Updates device from YoLink message.
+    /// Will return any HA message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public override bool ProcessYLStateUpdate(MqttMessage message) {
-        return false;
+    public override IEnumerable<HAMqttMessage> ProcessYLStateUpdate(YLMqttMessage message) {
+        return [];
     }
 
     /// <summary>
     /// Updates device from HA message.
+    /// Will return any YoLink message that needs to be sent.
     /// </summary>
     /// <param name="message">MQTT message.</param>
-    public override bool ProcessHAStateUpdate(MqttMessage message) {
-        return false;
+    public override IEnumerable<YLMqttMessage> ProcessHAStateUpdate(HAMqttMessage message) {
+        return [];
     }
 
     /// <summary>
     /// Returns JSON payload for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<MqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId) {
         return [];
     }
 
@@ -47,21 +49,21 @@ public sealed class UnknownDevice : Device {
     /// Returns MQTT message for state set.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<MqttMessage> ComposeYLStateSetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateSetMqttMessage(string netId) {
         return [];
     }
 
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
-    public override IEnumerable<MqttMessage> ComposeHADeviceSetupMqttMessage() {
+    public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
         return [];
     }
 
     /// <summary>
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
-    public override IEnumerable<MqttMessage> ComposeHAStateSetMqttMessage() {
+    public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         return [];
     }
 
