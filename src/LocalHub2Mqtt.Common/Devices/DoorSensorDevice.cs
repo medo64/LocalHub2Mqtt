@@ -124,7 +124,7 @@ public sealed class DoorSensorDevice : Device {
                 device_class = "door",
                 payload_on = "OPEN",
                 payload_off = "CLOSED",
-                expire_after = 300,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,

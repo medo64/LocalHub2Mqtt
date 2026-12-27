@@ -193,7 +193,7 @@ public abstract class Device {
                 device_class = "signal_strength",
                 state_class = "measurement",
                 unit_of_measurement = "dBm",
-                expire_after = 300,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -226,7 +226,7 @@ public abstract class Device {
                     device_class = "battery",
                     state_class = "measurement",
                     unit_of_measurement = "%",
-                    expire_after = 300,
+                    expire_after = Settings.HAExpireAfter,
                     device = new {
                         identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                         name = HADeviceInformation.Name,
@@ -250,7 +250,7 @@ public abstract class Device {
                     payload_off = "NORMAL",
                     payload_on = "LOW",
                     icon = "mdi:battery-alert",
-                    expire_after = 300,
+                    expire_after = Settings.HAExpireAfter,
                     device = new {
                         identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                         name = HADeviceInformation.Name,

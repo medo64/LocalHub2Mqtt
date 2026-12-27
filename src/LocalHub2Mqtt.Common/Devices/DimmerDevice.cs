@@ -184,8 +184,8 @@ public sealed class DimmerDevice : Device {
                 brightness_command_topic = $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/brightness/set",
                 brightness_state_topic = $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/brightness",
                 brightness_scale = 100,
-                optimistic = true,
-                expire_after = 300,
+                optimistic = Settings.HAOptimisticUpdates,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,

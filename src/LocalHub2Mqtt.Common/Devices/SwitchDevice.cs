@@ -182,8 +182,8 @@ public sealed class SwitchDevice : Device {
                 payload_off = "OFF",
                 state_on = "ON",
                 state_off = "OFF",
-                optimistic = true,
-                expire_after = 300,
+                optimistic = Settings.HAOptimisticUpdates,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,

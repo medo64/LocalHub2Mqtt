@@ -136,7 +136,7 @@ public sealed class YoLinkTHSensorDevice : Device {
                 device_class = "temperature",
                 state_class = "measurement",
                 unit_of_measurement = "°C",
-                expire_after = 300,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -155,7 +155,7 @@ public sealed class YoLinkTHSensorDevice : Device {
                 device_class = "humidity",
                 state_class = "measurement",
                 unit_of_measurement = "%",
-                expire_after = 300,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,

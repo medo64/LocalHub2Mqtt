@@ -120,7 +120,7 @@ public sealed class LeakSensorDevice : Device {
                 device_class = "moisture",
                 payload_off = "DRY",
                 payload_on = "WET",
-                expire_after= 300,
+                expire_after= Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,

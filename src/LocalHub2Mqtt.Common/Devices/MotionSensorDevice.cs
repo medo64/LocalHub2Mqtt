@@ -120,7 +120,7 @@ public sealed class MotionSensorDevice : Device {
                 device_class = "motion",
                 payload_off = "CLEAR",
                 payload_on = "NORMAL",
-                expire_after= 300,
+                expire_after= Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,

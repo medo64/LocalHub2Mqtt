@@ -120,7 +120,7 @@ public sealed class VibrationSensorDevice : Device {
                 device_class = "vibration",
                 payload_off = "CLEAR",
                 payload_on = "DETECTED",
-                expire_after = 300,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,

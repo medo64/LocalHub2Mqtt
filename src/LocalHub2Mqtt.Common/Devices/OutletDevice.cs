@@ -182,8 +182,8 @@ public sealed class OutletDevice : Device {
                 payload_on = "ON",
                 state_off = "OFF",
                 state_on = "ON",
-                optimistic = true,
-                expire_after = 300,
+                optimistic = Settings.HAOptimisticUpdates,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -223,7 +223,7 @@ public sealed class OutletDevice : Device {
                     state_class = "measurement",
                     unit_of_measurement = "W",
                     suggested_display_precision = 1,
-                    expire_after = 300,
+                    expire_after = Settings.HAExpireAfter,
                     device = new {
                         identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                         name = HADeviceInformation.Name,
