@@ -174,12 +174,6 @@ public abstract class Device {
     public abstract IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId);
 
     /// <summary>
-    /// Returns MQTT message for state update.
-    /// </summary>
-    /// <param name="netId">YoLink Net ID.</param>
-    public abstract IEnumerable<YLMqttMessage> ComposeYLStateSetMqttMessage(string netId);
-
-    /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
     public virtual IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {

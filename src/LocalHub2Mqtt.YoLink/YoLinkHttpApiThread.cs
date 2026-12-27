@@ -16,10 +16,11 @@ using Serilog;
 
 internal sealed class YoLinkHttpApiThread {
 
-    public YoLinkHttpApiThread(string host, string clientId, string clientSecret) {
+    public YoLinkHttpApiThread(string host, string clientId, string clientSecret, string netid) {
         Host = host;
         ClientId = clientId;
         ClientSecret = clientSecret;
+        NetId = netid;
 
         Thread = new Thread(Run) {
             Name = "YoLinkHttpApi",
@@ -31,6 +32,7 @@ internal sealed class YoLinkHttpApiThread {
     private readonly int Port = 1080;
     private readonly string ClientId;
     private readonly string ClientSecret;
+    private readonly string NetId;
 
     private readonly Thread Thread;
     private readonly CancellationTokenSource CancellationSource = new();
@@ -174,7 +176,7 @@ internal sealed class YoLinkHttpApiThread {
                     if (!newDeviceInfoById.ContainsKey(key)) {
                         if (DeviceInfoById.Remove(key, out var oldDeviceInfo)) {
                             Log.Debug($"{Thread.Name}: Removed device information {oldDeviceInfo}");
-                            DeviceInformationRemoved?.Invoke(new YoLinkDeviceInformationEventArgs(oldDeviceInfo.AsYoLinkDeviceInformation()));
+                            DeviceInformationRemoved?.Invoke(new YoLinkDeviceInformationEventArgs(oldDeviceInfo.AsYoLinkDeviceInformation(NetId)));
                         }
                     }
                 }
@@ -186,7 +188,7 @@ internal sealed class YoLinkHttpApiThread {
                         if (!curDeviceInfo.Equals(newDeviceInfo)) {
                             DeviceInfoById[curDeviceEntry.Key] = newDeviceInfo;
                             Log.Debug($"{Thread.Name}: Updated device information {curDeviceEntry.Value}");
-                            DeviceInformationUpdated?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo.AsYoLinkDeviceInformation()));
+                            DeviceInformationUpdated?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo.AsYoLinkDeviceInformation(NetId)));
                         } else {
                             Log.Verbose($"{Thread.Name}: No update to device {curDeviceEntry.Value}");
                         }
@@ -199,7 +201,7 @@ internal sealed class YoLinkHttpApiThread {
                     if (!DeviceInfoById.ContainsKey(newDeviceInfoEntry.Key)) {
                         DeviceInfoById.Add(newDeviceInfo.DeviceId, newDeviceInfo);
                         Log.Debug($"{Thread.Name}: Added device information {newDeviceInfo}");
-                        DeviceInformationAdded?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo.AsYoLinkDeviceInformation()));
+                        DeviceInformationAdded?.Invoke(new YoLinkDeviceInformationEventArgs(newDeviceInfo.AsYoLinkDeviceInformation(NetId)));
                     }
                 }
 

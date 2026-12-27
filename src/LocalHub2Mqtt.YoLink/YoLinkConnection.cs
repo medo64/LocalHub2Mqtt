@@ -23,7 +23,7 @@ public sealed class YoLinkConnection : IDisposable {
     public YoLinkConnection(string host, string netId, string clientId, string clientSecret) {
         NetId = netId;
 
-        HttpApiThread = new YoLinkHttpApiThread(host, clientId, clientSecret);
+        HttpApiThread = new YoLinkHttpApiThread(host, clientId, clientSecret, netId);
         HttpApiThread.DeviceInformationAdded += OnDeviceInformationAdded;
         HttpApiThread.DeviceInformationRemoved += OnDeviceInformationRemoved;
 
@@ -147,11 +147,6 @@ public sealed class YoLinkConnection : IDisposable {
         foreach (var mqttMessage in newDevice.ComposeYLStateGetMqttMessage(NetId)) {
             MqttApiThread.EnqueueMessage(mqttMessage);
         }
-        newDevice.HAStateUpdated += (_) => {
-            foreach (var mqttMessage in newDevice.ComposeYLStateSetMqttMessage(NetId)) {
-                MqttApiThread.EnqueueMessage(mqttMessage);
-            }
-        };
         DeviceAdded?.Invoke(new DeviceEventArgs(newDevice));
     }
 

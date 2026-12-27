@@ -120,14 +120,23 @@ public sealed class OutletDevice : Device {
                 "ON" => OutletState.On,
                 _ => default(OutletState?),
             };
-            if ((newState is not null) && (State != newState)) {
-                State = newState;
-                anyUpdate = true;
-                Log.Information($"{nameof(OutletDevice)} {this}: HA updated state to {State}");
+            if (newState is not null) {
+                RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
+                Log.Information($"{nameof(OutletDevice)} {this}: HA updated state to {newState}");
+                yield return new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+                    JsonSerializer.Serialize(new {
+                        method = "Outlet.setState",
+                        targetDevice = YLDeviceInformation.ID,
+                        token = YLDeviceInformation.Token,
+                        @params = new {
+                            state = (newState.Value == OutletState.On) ? "open" : "close"
+                        }
+                    })
+                );
             }
         }
 
-        return base.ProcessHAStateUpdate(message, anyUpdate);
+        foreach (var entry in base.ProcessHAStateUpdate(message, anyUpdate)) { yield return entry; }
     }
 
     /// <summary>
@@ -144,25 +153,6 @@ public sealed class OutletDevice : Device {
                 })
             )
         ];
-    }
-
-    /// <summary>
-    /// Returns MQTT message for state set.
-    /// </summary>
-    /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<YLMqttMessage> ComposeYLStateSetMqttMessage(string netId) {
-        if (State is not null) {
-            yield return new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
-                JsonSerializer.Serialize(new {
-                    method = "Outlet.setState",
-                    targetDevice = YLDeviceInformation.ID,
-                    token = YLDeviceInformation.Token,
-                    @params = new {
-                        state = (State.Value == OutletState.On) ? "open" : "close"
-                    }
-                })
-            );
-        }
     }
 
     /// <summary>

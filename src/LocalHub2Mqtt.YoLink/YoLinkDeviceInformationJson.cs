@@ -36,9 +36,9 @@ internal record YoLinkDeviceInformationJson {
     /// <summary>
     /// Returns YoLink device information.
     /// </summary>
-    /// <returns></returns>
-    public YLDeviceInformation AsYoLinkDeviceInformation() {
-        return new YLDeviceInformation(DeviceId, Token, Name, Type);
+    /// <param name="netId">YoLink network ID.</param>
+    public YLDeviceInformation AsYoLinkDeviceInformation(string netId) {
+        return new YLDeviceInformation(netId, DeviceId, Token, Name, Type);
     }
 
     public override string ToString() {

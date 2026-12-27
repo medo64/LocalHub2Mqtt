@@ -12,12 +12,19 @@ public sealed class YLDeviceInformation {
     /// <summary>
     /// Create new instance.
     /// </summary>
-    public YLDeviceInformation(string id, string token, string name, string type) {
+    public YLDeviceInformation(string netId, string id, string token, string name, string type) {
+        NetId = netId;
         ID = id;
         Token = token;
         Name = name;
         Type = type;
     }
+
+
+    /// <summary>
+    /// Gets YoLink network ID.
+    /// </summary>
+    public string NetId { get; }
 
 
     /// <summary>

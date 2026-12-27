@@ -121,14 +121,23 @@ public sealed class SwitchDevice : Device {
                 "ON" => SwitchState.On,
                 _ => default(SwitchState?),
             };
-            if ((newState is not null) && (State != newState)) {
-                State = newState;
-                anyUpdate = true;
-                Log.Information($"{nameof(SwitchDevice)} {this}: HA updated state to {State}");
+            if (newState is not null) {
+                RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
+                Log.Information($"{nameof(OutletDevice)} {this}: HA updated state to {newState}");
+                yield return new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+                    JsonSerializer.Serialize(new {
+                        method = "Switch.setState",
+                        targetDevice = YLDeviceInformation.ID,
+                        token = YLDeviceInformation.Token,
+                        @params = new {
+                            state = (newState.Value == SwitchState.On) ? "open" : "close"
+                        }
+                    })
+                );
             }
         }
 
-        return base.ProcessHAStateUpdate(message, anyUpdate);
+        foreach (var entry in base.ProcessHAStateUpdate(message, anyUpdate)) { yield return entry; }
     }
 
     /// <summary>
@@ -145,25 +154,6 @@ public sealed class SwitchDevice : Device {
                 })
             )
         ];
-    }
-
-    /// <summary>
-    /// Returns MQTT message for state set.
-    /// </summary>
-    /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<YLMqttMessage> ComposeYLStateSetMqttMessage(string netId) {
-        if (State is not null) {
-            yield return new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
-                JsonSerializer.Serialize(new {
-                    method = "Switch.setState",
-                    targetDevice = YLDeviceInformation.ID,
-                    token = YLDeviceInformation.Token,
-                    @params = new {
-                        state = (State.Value == SwitchState.On) ? "open" : "close"
-                    }
-                })
-            );
-        }
     }
 
     /// <summary>

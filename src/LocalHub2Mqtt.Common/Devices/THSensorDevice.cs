@@ -116,14 +116,6 @@ public sealed class YoLinkTHSensorDevice : Device {
     }
 
     /// <summary>
-    /// Returns MQTT message for state set.
-    /// </summary>
-    /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<YLMqttMessage> ComposeYLStateSetMqttMessage(string netId) {
-        return [];
-    }
-
-    /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
