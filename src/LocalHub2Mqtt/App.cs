@@ -2,6 +2,7 @@ namespace LocalHub2Mqtt;
 
 using System;
 using System.CommandLine;
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Threading;
@@ -147,10 +148,21 @@ internal static class App {
         engine.Start();
 
         Console.CancelKeyPress += (sender, e) => {
-            Log.Fatal("Ctrl+C received");
+            Log.Fatal("Ctrl+C received; exiting");
             engine.Stop();
         };
-        while (true) { Thread.Sleep(1000); }
+
+        var sw = Stopwatch.StartNew();
+        while (!engine.IsConnected) {  // try to connect for 2 minutes
+            if (sw.Elapsed.TotalSeconds > 60) {
+                Log.Fatal("Didn't connect within 1 minute; exiting.");
+                engine.Stop();
+                Environment.Exit(2);
+            }
+            Thread.Sleep(1000);
+        }
+
+        while (true) { Thread.Sleep(1000); }  // loop forever
     }
 
 

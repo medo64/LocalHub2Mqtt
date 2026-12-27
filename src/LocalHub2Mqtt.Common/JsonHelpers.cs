@@ -3,7 +3,7 @@ namespace LocalHub2Mqtt;
 using System;
 using System.Text.Json;
 
-internal static class JsonHelpers {
+public static class JsonHelpers {
 
     public static string? GetString(JsonDocument jsonDocument, params string[] propertyNames) {
         var element = jsonDocument.RootElement;

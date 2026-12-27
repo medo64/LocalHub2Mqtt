@@ -17,6 +17,13 @@ internal sealed class Engine : IDisposable {
     private readonly HAMqttConnection HAConnection;
     private bool? IsAlive;
 
+    /// <summary>
+    /// Gets if both YoLink and HA connections are up and running.
+    /// </summary>
+    public bool IsConnected {
+        get { return YLConnection.IsConnected && HAConnection.IsConnected; }
+    }
+
     public void Start() {
         if (IsAlive != null) { throw new InvalidOperationException("Engine has already been started."); }
         Log.Debug("Engine: Starting");
