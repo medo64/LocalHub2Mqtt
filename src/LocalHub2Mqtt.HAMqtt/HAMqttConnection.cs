@@ -89,7 +89,8 @@ public sealed partial class HAMqttConnection : IDisposable {
     /// Gets if the connection is active.
     /// </summary>
     public bool IsConnected {
-        get { return MqttClient?.IsConnected ?? false; }
+        get { lock (SyncRoot) { return field; } }
+        private set { lock (SyncRoot) { field = value; } }
     }
 
 
@@ -113,117 +114,97 @@ public sealed partial class HAMqttConnection : IDisposable {
         Log.Debug($"{Thread.Name}: Started");
         var cancellationToken = CancellationSource.Token;
 
+        var mqttClientRetryIn = 0;
+        var mqttClientRetryTimer = Stopwatch.StartNew();
+
+        var updateTimer = Stopwatch.StartNew();
+
         while (!cancellationToken.IsCancellationRequested) {
-            await RunConnect();
-            await RunPublish();
-            await RunDeviceRefresh();
+            // create client
+            if (mqttClientRetryTimer.IsRunning && (mqttClientRetryTimer.Elapsed.TotalSeconds >= mqttClientRetryIn)) {
+                Log.Verbose($"{Thread.Name}: Creating MQTT client for {Host}:{Port}");
+                var mqttFactory = new MqttClientFactory();
+                var mqttClient = mqttFactory.CreateMqttClient();
+                var mqttOptions = new MqttClientOptionsBuilder()
+                    .WithTcpServer(Host, Port)
+                    .WithCredentials(User, Password)
+                    .WithClientId($"LocalHub2Mqtt-{Guid.CreateVersion7():N}")
+                    .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V500)
+                    .WithCleanSession()
+                    .Build();
+                var connectResult = await mqttClient.ConnectAsync(mqttOptions).ConfigureAwait(false);
+                if (connectResult.ResultCode != MqttClientConnectResultCode.Success) {
+                    mqttClientRetryIn = Math.Min(Math.Max(mqttClientRetryIn * 2, 1), 60);
+                    mqttClientRetryTimer.Restart();
+                    Log.Debug($"{Thread.Name}: Failed to connect to {Host}:{Port} due to {connectResult}, retrying in {mqttClientRetryIn} seconds");
+                } else {
+                    IsConnected = true;  // TODO: do retries and other stuff
+
+                    MqttClient = mqttClient;
+                    mqttClientRetryTimer.Stop();
+                    mqttClientRetryTimer.Reset();
+                    mqttClientRetryIn = 0;
+                    Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
+
+                    MqttClient.ApplicationMessageReceivedAsync += (e) => {
+                        var mqttMessage = new HAMqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
+                        Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
+                        if ("homeassistant".Equals(mqttMessage.GetTopicPart(0), StringComparison.Ordinal)) {
+                            var uniqueId = mqttMessage.GetTopicPart(2);
+                            if ((uniqueId is not null) && uniqueId.StartsWith("localhub2mqtt_")) {
+                                var idParts = uniqueId.Split('_');
+                                if (idParts.Length == 3) {
+                                    var deviceId = idParts[1];
+                                    OnMqttMessageReceived(new HAMqttMessageEventArgs(deviceId, mqttMessage));
+                                }
+                            }
+                        }
+                        return Task.CompletedTask;
+                    };
+
+                    var topicFilter = $"homeassistant/#";
+                    Log.Debug($"{Thread.Name}: Subscribing to {topicFilter} at {Host}:{Port}");
+                    await MqttClient.SubscribeAsync(
+                        new MqttTopicFilterBuilder()
+                            .WithTopic(topicFilter)
+                            .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
+                            .Build()
+                        ).ConfigureAwait(false);
+                }
+            }
+
+            // pending publish
+            if ((MqttClient != null) && MqttClient.IsConnected) {
+                while (PublishQueue.TryDequeue(out var queuedMessage)) {
+                    var mqttMessage = new MqttApplicationMessageBuilder()
+                        .WithTopic(queuedMessage.Topic)
+                        .WithPayload(queuedMessage.Payload)
+                        .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
+                        .Build();
+                    await MqttClient.PublishAsync(mqttMessage).ConfigureAwait(false);
+                    Log.Verbose($"{Thread.Name}: Published topic {queuedMessage.Topic} {queuedMessage.Payload}");
+                }
+            }
+
+            // update state every minute or so
+            if (updateTimer.Elapsed.TotalSeconds >= 15) {
+                foreach (var deviceEntry in DevicesById) {
+                    var device = deviceEntry.Value;
+                    if (device.LastHAStateUpdate.TotalSeconds > 60) {
+                        Log.Verbose($"{Thread.Name}: Updating inactive HA {device}");
+                        foreach (var mqttMessage in device.ComposeHAStateSetMqttMessage()) {
+                            PublishQueue.TryEnqueue(mqttMessage);
+                        }
+                    }
+                }
+                updateTimer.Restart();
+            }
+
+            // done
             Thread.Sleep(50);
         }
 
         Log.Debug($"{Thread.Name}: Stopped");
-    }
-
-
-    private int ClientRetryIn = 0;
-    private readonly Stopwatch ClientRetryTimer = Stopwatch.StartNew();
-
-    private async Task RunConnect() {
-        if (MqttClient?.IsConnected == true) { return; }
-        if (ClientRetryTimer.Elapsed.TotalSeconds < ClientRetryIn) { return; }
-
-        if (MqttClient is null) {
-            Log.Verbose($"{Thread.Name}: Creating MQTT client for {Host}:{Port}");
-            var mqttFactory = new MqttClientFactory();
-            var mqttClient = mqttFactory.CreateMqttClient();
-            var mqttOptions = new MqttClientOptionsBuilder()
-                .WithTcpServer(Host, Port)
-                .WithCredentials(User, Password)
-                .WithClientId($"LocalHub2Mqtt-{Guid.CreateVersion7():N}")
-                .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V500)
-                .WithCleanSession()
-                .Build();
-
-            var connectResult = await mqttClient.ConnectAsync(mqttOptions).ConfigureAwait(false);
-            if (connectResult.ResultCode == MqttClientConnectResultCode.Success) {
-                MqttClient = mqttClient;
-                ClientRetryIn = 0;
-                Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
-
-                MqttClient.ApplicationMessageReceivedAsync += OnApplicationMessageReceivedAsync;
-
-                var topicFilter = $"homeassistant/#";
-                Log.Debug($"{Thread.Name}: Subscribing to {topicFilter} at {Host}:{Port}");
-                await MqttClient.SubscribeAsync(
-                    new MqttTopicFilterBuilder()
-                        .WithTopic(topicFilter)
-                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
-                        .Build()
-                    ).ConfigureAwait(false);
-            } else {
-                ClientRetryIn = Math.Min(Math.Max(ClientRetryIn * 2, 1), 60);
-                Log.Warning($"{Thread.Name}: Failed to connect to {Host}:{Port} due to {connectResult}, retrying in {ClientRetryIn} seconds");
-            }
-            ClientRetryTimer.Restart();
-        } else {  // was already connected
-            await MqttClient.ReconnectAsync();
-            if (!MqttClient.IsConnected) {
-                ClientRetryIn = Math.Min(Math.Max(ClientRetryIn * 2, 1), 60);
-                Log.Warning($"{Thread.Name}: Failed to reconnect to {Host}:{Port}; retrying in {ClientRetryIn} seconds");
-            }
-        }
-    }
-
-
-    private async Task RunPublish() {
-        if ((MqttClient is null) || MqttClient.IsConnected) { return; }
-
-        var sw = Stopwatch.StartNew();
-        while (PublishQueue.TryDequeue(out var queuedMessage)) {
-            var mqttMessage = new MqttApplicationMessageBuilder()
-                .WithTopic(queuedMessage.Topic)
-                .WithPayload(queuedMessage.Payload)
-                .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
-                .Build();
-            try {
-                await MqttClient.PublishAsync(mqttMessage).ConfigureAwait(false);
-                Log.Verbose($"{Thread.Name}: Published topic {queuedMessage.Topic} {queuedMessage.Payload}");
-            } catch (Exception ex) {
-                Log.Error(ex, $"{Thread.Name}: Exception publishing topic");
-            }
-
-            if (sw.ElapsedMilliseconds > 100) { break; } else { Thread.Sleep(1); }  // limit running time
-        }
-    }
-
-
-    private async Task RunDeviceRefresh() {
-        var sw = Stopwatch.StartNew();
-        foreach (var deviceEntry in DevicesById) {
-            var device = deviceEntry.Value;
-            if (device.LastHAStateUpdate.TotalSeconds < 15) { continue; }  // was updated recently
-
-            Log.Verbose($"{Thread.Name}: Updating inactive HA {device}");
-            foreach (var mqttMessage in device.ComposeHAStateSetMqttMessage()) {
-                PublishQueue.TryEnqueue(mqttMessage);
-                if (sw.ElapsedMilliseconds > 100) { break; } else { Thread.Sleep(1); }  // limit running time
-            }
-        }
-    }
-
-
-    private async Task OnApplicationMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs e) {
-        var mqttMessage = new HAMqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
-        Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
-        if ("homeassistant".Equals(mqttMessage.GetTopicPart(0), StringComparison.Ordinal)) {
-            var uniqueId = mqttMessage.GetTopicPart(2);
-            if ((uniqueId is not null) && uniqueId.StartsWith("localhub2mqtt_")) {
-                var idParts = uniqueId.Split('_');
-                if (idParts.Length == 3) {
-                    var deviceId = idParts[1];
-                    OnMqttMessageReceived(new HAMqttMessageEventArgs(deviceId, mqttMessage));
-                }
-            }
-        }
     }
 
     private void OnMqttMessageReceived(HAMqttMessageEventArgs e) {
