@@ -1,5 +1,6 @@
 namespace LocalHub2Mqtt;
 
+using System;
 using System.IO;
 using Serilog.Events;
 using Serilog.Formatting;
@@ -18,15 +19,15 @@ public class SerilogAnsiColorFormatter : ITextFormatter {
         };
         output.Write(color);
 
-        output.Write($"{logEvent.Timestamp:HH:mm:ss.fff} ");
+        output.Write($"{logEvent.Timestamp:yyyy-MM-dd HH:mm:ss.fff}");
         output.Write(logEvent.Level switch {
-            LogEventLevel.Verbose => "TRACE ",
-            LogEventLevel.Debug => "DEBUG ",
-            LogEventLevel.Information => "INFO  ",
-            LogEventLevel.Warning => "WARN  ",
-            LogEventLevel.Error => "ERROR ",
-            LogEventLevel.Fatal => "FATAL ",
-            _ => "TRACE ",
+            LogEventLevel.Verbose => " <V> ",
+            LogEventLevel.Debug => " <D> ",
+            LogEventLevel.Information => " <I> ",
+            LogEventLevel.Warning => " <W> ",
+            LogEventLevel.Error => " <E> ",
+            LogEventLevel.Fatal => " <F> ",
+            _ => "<?>",
         });
 
         logEvent.RenderMessage(output);

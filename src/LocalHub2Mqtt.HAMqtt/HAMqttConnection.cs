@@ -188,7 +188,7 @@ public sealed partial class HAMqttConnection : IDisposable {
                 await MqttClient.PublishAsync(mqttMessage).ConfigureAwait(false);
                 Log.Verbose($"{Thread.Name}: Published topic {queuedMessage.Topic} {queuedMessage.Payload}");
             } catch (Exception ex) {
-                Log.Error($"{Thread.Name}: Exception publishing topic {ex.Message}");
+                Log.Error(ex, $"{Thread.Name}: Exception publishing topic");
             }
 
             if (sw.ElapsedMilliseconds > 100) { break; } else { Thread.Sleep(1); }  // limit running time

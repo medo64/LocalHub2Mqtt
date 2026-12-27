@@ -176,9 +176,19 @@ internal static class App {
 
     private static LogEventLevel GetParsedValue(string? commandLineValue, string envVariableName) {
         var parsedValue = GetParsedValue(commandLineValue, envVariableName, default(string));
-        if (!string.IsNullOrWhiteSpace(parsedValue)) {
-            if (Enum.TryParse<LogEventLevel>(parsedValue, ignoreCase: true, out var value)) {
-                return value;
+        if (!string.IsNullOrWhiteSpace(parsedValue)) {  // check only the first letter
+            if (parsedValue.StartsWith("F", StringComparison.OrdinalIgnoreCase)) {
+                return LogEventLevel.Fatal;
+            } else if (parsedValue.StartsWith("E", StringComparison.OrdinalIgnoreCase)) {
+                return LogEventLevel.Error;
+            } else if (parsedValue.StartsWith("W", StringComparison.OrdinalIgnoreCase)) {
+                return LogEventLevel.Warning;
+            } else if (parsedValue.StartsWith("I", StringComparison.OrdinalIgnoreCase)) {
+                return LogEventLevel.Information;
+            } else if (parsedValue.StartsWith("D", StringComparison.OrdinalIgnoreCase)) {
+                return LogEventLevel.Debug;
+            } else if (parsedValue.StartsWith("V", StringComparison.OrdinalIgnoreCase) || parsedValue.StartsWith("T", StringComparison.OrdinalIgnoreCase)) {
+                return LogEventLevel.Verbose;
             }
         }
 #if DEBUG

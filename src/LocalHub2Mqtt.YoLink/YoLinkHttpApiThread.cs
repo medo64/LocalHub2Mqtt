@@ -141,7 +141,7 @@ internal sealed class YoLinkHttpApiThread {
                     Log.Error($"{Thread.Name}: Token retrieval failed with {response.StatusCode} {response.ReasonPhrase}");
                 }
             } catch (Exception ex) {
-                Log.Error($"{Thread.Name}: Token exception: {ex.Message}");
+                Log.Error(ex, $"{Thread.Name}: Token retrieval exception");
             }
         }
     }
@@ -233,7 +233,7 @@ internal sealed class YoLinkHttpApiThread {
                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
             }
         } catch (Exception ex) {
-            Log.Error($"{Thread.Name}: {ex.Message}");
+            Log.Error(ex, $"{Thread.Name}: Cannot retrieve device information");
         }
 
         return null;
