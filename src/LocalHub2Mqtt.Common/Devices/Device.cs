@@ -72,6 +72,13 @@ public abstract class Device {
         get { return LastHAStateUpdateTime is null ? TimeSpan.MaxValue : (DateTimeOffset.UtcNow - LastHAStateUpdateTime.Value); }
     }
 
+    /// <summary>
+    /// Marks device as updated on HA (needed for refreshing so HA device doesn't go into inactive).
+    /// </summary>
+    public void RefreshLastHAStateUpdate() {
+        LastHAStateUpdateTime = DateTimeOffset.UtcNow;
+    }
+
 
     #region Updates
 

@@ -67,8 +67,7 @@ internal sealed class YoLinkMqttApiThread {
     /// Gets if the connection is active.
     /// </summary>
     public bool IsConnected {
-        get { lock (SyncRoot) { return field; } }
-        private set { lock (SyncRoot) { field = value; } }
+        get { return MqttClient?.IsConnected ?? false; }
     }
 
     /// <summary>
@@ -76,7 +75,7 @@ internal sealed class YoLinkMqttApiThread {
     /// </summary>
     /// <param name="message">Message to send.</param>
     public void EnqueueMessage(MqttMessage message) {
-        PublishQueue.TryEnqueue(message);  // TODO: TryEnqueue and check for duplicates
+        PublishQueue.TryEnqueue(message);
     }
 
 
@@ -84,78 +83,99 @@ internal sealed class YoLinkMqttApiThread {
         Log.Debug($"{Thread.Name}: Started");
         var cancellationToken = CancellationSource.Token;
 
-        var mqttClientRetryIn = 0;
-        var mqttClientRetryTimer = Stopwatch.StartNew();
-
         while (!cancellationToken.IsCancellationRequested) {
-            // create client
-            if (mqttClientRetryTimer.IsRunning && (mqttClientRetryTimer.Elapsed.TotalSeconds >= mqttClientRetryIn)) {
-                Log.Verbose($"{Thread.Name}: Creating MQTT client for {Host}:{Port}");
-                var mqttFactory = new MqttClientFactory();
-                var mqttClient = mqttFactory.CreateMqttClient();
-                var mqttOptions = new MqttClientOptionsBuilder()
-                    .WithTcpServer(Host, Port)
-                    .WithCredentials(User, Password)
-                    .WithClientId($"LocalHub2Mqtt-{Guid.CreateVersion7():N}")
-                    .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V311)
-                    .WithCleanSession()
-                    .Build();
-                var connectResult = await mqttClient.ConnectAsync(mqttOptions).ConfigureAwait(false);
-                if (connectResult.ResultCode != MqttClientConnectResultCode.Success) {
-                    mqttClientRetryIn = Math.Min(Math.Max(mqttClientRetryIn * 2, 1), 60);
-                    mqttClientRetryTimer.Restart();
-                    Log.Debug($"{Thread.Name}: Failed to connect to {Host}:{Port} due to {connectResult}, retrying in {mqttClientRetryIn} seconds");
-                } else {
-                    IsConnected = true;  // TODO: do retries and other stuff
-
-                    MqttClient = mqttClient;
-                    mqttClientRetryTimer.Stop();
-                    mqttClientRetryTimer.Reset();
-                    mqttClientRetryIn = 0;
-                    Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
-
-                    MqttClient.ApplicationMessageReceivedAsync += (e) => {
-                        var mqttMessage = new YLMqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
-                        Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
-                        if (mqttMessage.Topic.StartsWith("ylsubnet/", StringComparison.Ordinal)) {
-                            var topicParts = mqttMessage.Topic.Split('/');
-                            if (topicParts.Length == 4) {
-                                var deviceID = topicParts[2];
-                                MessageReceived?.Invoke(new YLMqttMessageEventArgs(deviceID, mqttMessage));
-                            }
-                        }
-                        return Task.CompletedTask;
-                    };
-
-                    var topicFilter = $"ylsubnet/{NetId}/#";
-                    Log.Debug($"{Thread.Name}: Subscribing to {topicFilter} at {Host}:{Port}");
-                    await MqttClient.SubscribeAsync(
-                        new MqttTopicFilterBuilder()
-                            .WithTopic(topicFilter)
-                            .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
-                            .Build()
-                        ).ConfigureAwait(false);
-                }
-            }
-
-            // request updates as needed
-            if ((MqttClient != null) && MqttClient.IsConnected) {
-                while (PublishQueue.TryDequeue(out var queuedMessage)) {
-                    var message = new MqttApplicationMessageBuilder()
-                        .WithTopic(queuedMessage.Topic)
-                        .WithPayload(queuedMessage.Payload)
-                        .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
-                        .Build();
-                    MqttClient.PublishAsync(message).ConfigureAwait(false).GetAwaiter().GetResult();
-                    Log.Verbose($"{Thread.Name}: Published topic {queuedMessage.Topic} {queuedMessage.Payload}");
-                }
-            }
-
-            // done
+            await RunConnect();
+            await RunPublish();
             Thread.Sleep(200);
         }
 
         Log.Debug($"{Thread.Name}: Stopped");
+    }
+
+
+    public int ConnectRetryIn = 0;
+    public readonly Stopwatch ConnectRetryTimer = Stopwatch.StartNew();
+
+    private async Task RunConnect() {
+        if (MqttClient?.IsConnected == true) { return; }
+        if (ConnectRetryTimer.Elapsed.TotalSeconds < ConnectRetryIn) { return; }
+
+        if (MqttClient is null) {
+            Log.Verbose($"{Thread.Name}: Creating MQTT client for {Host}:{Port}");
+            var mqttFactory = new MqttClientFactory();
+            var mqttClient = mqttFactory.CreateMqttClient();
+            var mqttOptions = new MqttClientOptionsBuilder()
+                .WithTcpServer(Host, Port)
+                .WithCredentials(User, Password)
+                .WithClientId($"LocalHub2Mqtt-{Guid.CreateVersion7():N}")
+                .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V311)
+                .WithCleanSession()
+                .Build();
+
+            var connectResult = await mqttClient.ConnectAsync(mqttOptions).ConfigureAwait(false);
+            if (connectResult.ResultCode == MqttClientConnectResultCode.Success) {
+                MqttClient = mqttClient;
+                ConnectRetryIn = 0;
+                Log.Debug($"{Thread.Name}: Connected to MQTT at {Host}:{Port}");
+
+                MqttClient.ApplicationMessageReceivedAsync += OnApplicationMessageReceivedAsync;
+
+                var topicFilter = $"ylsubnet/{NetId}/#";
+                Log.Debug($"{Thread.Name}: Subscribing to {topicFilter} at {Host}:{Port}");
+                await MqttClient.SubscribeAsync(
+                    new MqttTopicFilterBuilder()
+                        .WithTopic(topicFilter)
+                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
+                        .Build()
+                    ).ConfigureAwait(false);
+            } else {
+                ConnectRetryIn = Math.Min(Math.Max(ConnectRetryIn * 2, 1), 60);
+                Log.Warning($"{Thread.Name}: Failed to connect to {Host}:{Port} due to {connectResult}, retrying in {ConnectRetryIn} seconds");
+            }
+            ConnectRetryTimer.Restart();
+        } else {  // was already connected
+            await MqttClient.ReconnectAsync();
+            if (!MqttClient.IsConnected) {
+                ConnectRetryIn = Math.Min(Math.Max(ConnectRetryIn * 2, 1), 60);
+                Log.Warning($"{Thread.Name}: Failed to reconnect to {Host}:{Port}; retrying in {ConnectRetryIn} seconds");
+            }
+        }
+    }
+
+
+    private async Task RunPublish() {
+        if (MqttClient?.IsConnected != true) { return; }
+
+        var sw = Stopwatch.StartNew();
+        while (PublishQueue.TryDequeue(out var queuedMessage)) {
+            var message = new MqttApplicationMessageBuilder()
+                .WithTopic(queuedMessage.Topic)
+                .WithPayload(queuedMessage.Payload)
+                .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
+                .Build();
+            try {
+                await MqttClient.PublishAsync(message).ConfigureAwait(false);
+                Log.Verbose($"{Thread.Name}: Published topic {queuedMessage.Topic} {queuedMessage.Payload}");
+            } catch (Exception ex) {
+                Log.Error(ex, $"{Thread.Name}: Exception publishing topic {queuedMessage.Topic}");
+                PublishQueue.TryEnqueue(queuedMessage);
+            }
+
+            if (sw.ElapsedMilliseconds > 100) { break; } else { Thread.Sleep(1); }  // limit running time
+        }
+    }
+
+
+    private async Task OnApplicationMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs e) {
+        var mqttMessage = new YLMqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
+        Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
+        if (mqttMessage.Topic.StartsWith("ylsubnet/", StringComparison.Ordinal)) {
+            var topicParts = mqttMessage.Topic.Split('/');
+            if (topicParts.Length == 4) {
+                var deviceID = topicParts[2];
+                MessageReceived?.Invoke(new YLMqttMessageEventArgs(deviceID, mqttMessage));
+            }
+        }
     }
 
 }
