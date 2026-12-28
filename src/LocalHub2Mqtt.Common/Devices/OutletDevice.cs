@@ -123,15 +123,16 @@ public sealed class OutletDevice : Device {
             if (newState is not null) {
                 RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
                 Log.Information($"{nameof(OutletDevice)} {this}: HA updated state to {newState}");
-                yield return new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                    JsonSerializer.Serialize(new {
+                yield return new YLMqttMessage(
+                    $"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+                    new {
                         method = "Outlet.setState",
                         targetDevice = YLDeviceInformation.ID,
                         token = YLDeviceInformation.Token,
                         @params = new {
                             state = (newState.Value == OutletState.On) ? "open" : "close"
                         }
-                    })
+                    }
                 );
             }
         }
@@ -144,15 +145,14 @@ public sealed class OutletDevice : Device {
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
     public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
-        return [
-            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                JsonSerializer.Serialize(new {
-                    method = "Outlet.getState",
-                    targetDevice = YLDeviceInformation.ID,
-                    token = YLDeviceInformation.Token,
-                })
-            )
-        ];
+        yield return new YLMqttMessage(
+            $"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+            new {
+                method = "Outlet.getState",
+                targetDevice = YLDeviceInformation.ID,
+                token = YLDeviceInformation.Token,
+            }
+        );
     }
 
     /// <summary>
@@ -161,7 +161,7 @@ public sealed class OutletDevice : Device {
     public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
         yield return new HAMqttMessage(
             $"homeassistant/switch/{HADeviceInformation.UniqueIdentifierBase}/state/config",
-            JsonSerializer.Serialize(new {
+            new {
                 name = "State",
                 unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_state",
                 state_topic = $"homeassistant/switch/{HADeviceInformation.UniqueIdentifierBase}/state",
@@ -180,7 +180,7 @@ public sealed class OutletDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         foreach (var message in base.ComposeHADeviceSetupMqttMessage()) { yield return message; }
@@ -205,7 +205,7 @@ public sealed class OutletDevice : Device {
         if ((Power is not null) && !PowerSetup) {
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power/config",
-                JsonSerializer.Serialize(new {
+                new {
                     name = "Power",
                     unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_power",
                     state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power",
@@ -220,7 +220,7 @@ public sealed class OutletDevice : Device {
                         manufacturer = HADeviceInformation.Manufacturer,
                         model = HADeviceInformation.Model,
                     }
-                })
+                }
             );
             PowerSetup = true;
         }

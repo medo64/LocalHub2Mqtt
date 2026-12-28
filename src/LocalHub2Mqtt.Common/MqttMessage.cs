@@ -33,6 +33,16 @@ public abstract record MqttMessage {
     }
 
     /// <summary>
+    /// Creates a new MQTT message.
+    /// </summary>
+    /// <param name="topic">Topic.</param>
+    /// <param name="payload">Payload.</param>
+    protected MqttMessage(string topic, object payload) {
+        Topic = topic;
+        Payload = JsonSerializer.Serialize(payload);
+    }
+
+    /// <summary>
     /// Gets topic.
     /// </summary>
     public string Topic { get; }

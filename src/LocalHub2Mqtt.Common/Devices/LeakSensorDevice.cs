@@ -88,15 +88,14 @@ public sealed class LeakSensorDevice : Device {
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
     public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
-        return [
-            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                JsonSerializer.Serialize(new {
-                    method = "LeakSensor.getState",
-                    targetDevice = YLDeviceInformation.ID,
-                    token = YLDeviceInformation.Token,
-                })
-            )
-        ];
+        yield return new YLMqttMessage(
+            $"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+            new {
+                method = "LeakSensor.getState",
+                targetDevice = YLDeviceInformation.ID,
+                token = YLDeviceInformation.Token,
+            }
+        );
     }
 
     /// <summary>
@@ -105,7 +104,7 @@ public sealed class LeakSensorDevice : Device {
     public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
         yield return new HAMqttMessage(
             $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state/config",
-            JsonSerializer.Serialize(new {
+            new {
                 name = "State",
                 unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_state",
                 state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
@@ -119,7 +118,7 @@ public sealed class LeakSensorDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         foreach (var message in base.ComposeHADeviceSetupMqttMessage()) { yield return message; }

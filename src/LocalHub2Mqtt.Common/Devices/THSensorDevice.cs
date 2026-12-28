@@ -104,15 +104,14 @@ public sealed class YoLinkTHSensorDevice : Device {
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
     public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
-        return [
-            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                JsonSerializer.Serialize(new {
-                    method = "THSensor.getState",
-                    targetDevice = YLDeviceInformation.ID,
-                    token = YLDeviceInformation.Token,
-                })
-            )
-        ];
+        yield return new YLMqttMessage(
+            $"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+            new {
+                method = "THSensor.getState",
+                targetDevice = YLDeviceInformation.ID,
+                token = YLDeviceInformation.Token,
+            }
+        );
     }
 
     /// <summary>
@@ -121,7 +120,7 @@ public sealed class YoLinkTHSensorDevice : Device {
     public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
         yield return new HAMqttMessage(
             $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/temperature/config",
-            JsonSerializer.Serialize(new {
+            new {
                 name = "Temperature",
                 unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_temperature",
                 state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/temperature",
@@ -135,12 +134,12 @@ public sealed class YoLinkTHSensorDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         yield return new HAMqttMessage(
             $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/humidity/config",
-            JsonSerializer.Serialize(new {
+            new {
                 name = "Humidity",
                 unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_humidity",
                 state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/humidity",
@@ -154,7 +153,7 @@ public sealed class YoLinkTHSensorDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         foreach (var message in base.ComposeHADeviceSetupMqttMessage()) { yield return message; }

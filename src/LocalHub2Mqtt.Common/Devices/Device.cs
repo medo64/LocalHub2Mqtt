@@ -179,7 +179,7 @@ public abstract class Device {
     public virtual IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
         yield return new HAMqttMessage(
             $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength/config",
-            JsonSerializer.Serialize(new {
+            new {
                 name = "Signal Strength",
                 unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_signal_strength",
                 state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength",
@@ -194,7 +194,7 @@ public abstract class Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
     }
 
@@ -213,7 +213,7 @@ public abstract class Device {
         if ((BatteryPercent is not null) && !BatteryPercentSetup) {
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery/config",
-                JsonSerializer.Serialize(new {
+                new {
                     name = "Battery",
                     unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery",
                     state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
@@ -228,7 +228,7 @@ public abstract class Device {
                         manufacturer = HADeviceInformation.Manufacturer,
                         model = HADeviceInformation.Model,
                     }
-                })
+                }
             );
             BatteryPercentSetup = true;
         }
@@ -236,7 +236,7 @@ public abstract class Device {
         if ((LowBatteryAlarm is not null) && !LowBatteryAlarmSetup) {
             yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low/config",
-                JsonSerializer.Serialize(new {
+                new {
                     name = "Battery",
                     unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery_low",
                     state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
@@ -252,7 +252,7 @@ public abstract class Device {
                         manufacturer = HADeviceInformation.Manufacturer,
                         model = HADeviceInformation.Model,
                     }
-                })
+                }
             );
             LowBatteryAlarmSetup = true;
         }

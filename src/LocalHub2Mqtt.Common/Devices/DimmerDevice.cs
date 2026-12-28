@@ -122,14 +122,14 @@ public sealed class DimmerDevice : Device {
                 RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
                 Log.Information($"{nameof(DimmerDevice)} {this}: HA updated state to {newState}");
                 yield return new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                    JsonSerializer.Serialize(new {
+                    new {
                         method = "Dimmer.setState",
                         targetDevice = YLDeviceInformation.ID,
                         token = YLDeviceInformation.Token,
                         @params = new {
                             state = (newState.Value == SwitchState.On) ? "open" : "close"
                         }
-                    })
+                    }
                 );
             }
         } else if (message.Topic.EndsWith("/brightness/set", StringComparison.Ordinal)) {
@@ -137,7 +137,7 @@ public sealed class DimmerDevice : Device {
                 RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
                 Log.Information($"{nameof(DimmerDevice)} {this}: HA updated brightness to {newBrightness}");
                 yield return new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                    JsonSerializer.Serialize(new {
+                    new {
                         method = "Dimmer.setState",
                         targetDevice = YLDeviceInformation.ID,
                         token = YLDeviceInformation.Token,
@@ -145,7 +145,7 @@ public sealed class DimmerDevice : Device {
                             state = "open",
                             brightness = newBrightness.ToString(CultureInfo.InvariantCulture)
                         }
-                    })
+                    }
                 );
             }
         }
@@ -158,15 +158,14 @@ public sealed class DimmerDevice : Device {
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
     public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
-        return [
-            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                JsonSerializer.Serialize(new {
-                    method = "Dimmer.getState",
-                    targetDevice = YLDeviceInformation.ID,
-                    token = YLDeviceInformation.Token,
-                })
-            )
-        ];
+        yield return new YLMqttMessage(
+            $"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+            new {
+                method = "Dimmer.getState",
+                targetDevice = YLDeviceInformation.ID,
+                token = YLDeviceInformation.Token,
+            }
+        );
     }
 
     /// <summary>
@@ -175,7 +174,7 @@ public sealed class DimmerDevice : Device {
     public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
         yield return new HAMqttMessage(
             $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/state/config",
-            JsonSerializer.Serialize(new {
+            new {
                 name = "State",
                 unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_state",
                 state_topic = $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/state",
@@ -191,7 +190,7 @@ public sealed class DimmerDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         foreach (var message in base.ComposeHADeviceSetupMqttMessage()) { yield return message; }

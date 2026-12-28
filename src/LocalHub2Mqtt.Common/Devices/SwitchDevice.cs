@@ -124,15 +124,16 @@ public sealed class SwitchDevice : Device {
             if (newState is not null) {
                 RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
                 Log.Information($"{nameof(OutletDevice)} {this}: HA updated state to {newState}");
-                yield return new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                    JsonSerializer.Serialize(new {
+                yield return new YLMqttMessage(
+                    $"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+                    new {
                         method = "Switch.setState",
                         targetDevice = YLDeviceInformation.ID,
                         token = YLDeviceInformation.Token,
                         @params = new {
                             state = (newState.Value == SwitchState.On) ? "open" : "close"
                         }
-                    })
+                    }
                 );
             }
         }
@@ -145,15 +146,14 @@ public sealed class SwitchDevice : Device {
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
     public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
-        return [
-            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
-                JsonSerializer.Serialize(new {
-                    method = "Switch.getState",
-                    targetDevice = YLDeviceInformation.ID,
-                    token = YLDeviceInformation.Token,
-                })
-            )
-        ];
+        yield return new YLMqttMessage(
+            $"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
+            new {
+                method = "Switch.getState",
+                targetDevice = YLDeviceInformation.ID,
+                token = YLDeviceInformation.Token,
+            }
+        );
     }
 
     /// <summary>
@@ -162,7 +162,7 @@ public sealed class SwitchDevice : Device {
     public override IEnumerable<HAMqttMessage> ComposeHADeviceSetupMqttMessage() {
         yield return new HAMqttMessage(
             $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/state/config",
-            JsonSerializer.Serialize(new {
+            new {
                 name = "State",
                 unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_state",
                 state_topic = $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/state",
@@ -180,12 +180,12 @@ public sealed class SwitchDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         yield return new HAMqttMessage(
             $"homeassistant/device_automation/{HADeviceInformation.UniqueIdentifierBase}/button1/config",
-            JsonSerializer.Serialize(new {
+            new {
                 automation_type = "trigger",
                 platform = "device_automation",
                 type = "button_short_press",
@@ -198,12 +198,12 @@ public sealed class SwitchDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         yield return new HAMqttMessage(
             $"homeassistant/device_automation/{HADeviceInformation.UniqueIdentifierBase}/button2/config",
-            JsonSerializer.Serialize(new {
+            new {
                 automation_type = "trigger",
                 platform = "device_automation",
                 type = "button_short_press",
@@ -216,12 +216,12 @@ public sealed class SwitchDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         yield return new HAMqttMessage(
             $"homeassistant/device_automation/{HADeviceInformation.UniqueIdentifierBase}/button1long/config",
-            JsonSerializer.Serialize(new {
+            new {
                 automation_type = "trigger",
                 platform = "device_automation",
                 type = "button_long_press",
@@ -234,12 +234,12 @@ public sealed class SwitchDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         yield return new HAMqttMessage(
             $"homeassistant/device_automation/{HADeviceInformation.UniqueIdentifierBase}/button2long/config",
-            JsonSerializer.Serialize(new {
+            new {
                 automation_type = "trigger",
                 platform = "device_automation",
                 type = "button_long_press",
@@ -252,7 +252,7 @@ public sealed class SwitchDevice : Device {
                     manufacturer = HADeviceInformation.Manufacturer,
                     model = HADeviceInformation.Model,
                 }
-            })
+            }
         );
 
         foreach (var message in base.ComposeHADeviceSetupMqttMessage()) { yield return message; }

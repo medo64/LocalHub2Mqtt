@@ -26,4 +26,13 @@ public sealed record YLMqttMessage : MqttMessage {
         : base(topic, payload) {
     }
 
+    /// <summary>
+    /// Creates a new MQTT message.
+    /// </summary>
+    /// <param name="topic">Topic.</param>
+    /// <param name="payload">Payload.</param>
+    public YLMqttMessage(string topic, object payload)
+        : base(topic, payload) {
+    }
+
 }
