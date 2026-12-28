@@ -7,6 +7,7 @@ using System.Runtime.Serialization;
 using System.Threading;
 using Serilog;
 using LocalHub2Mqtt;
+using System.Threading.Tasks;
 
 /// <summary>
 /// Connection to YoLink Local Hub.
@@ -115,24 +116,8 @@ public sealed class YoLinkConnection : IDisposable {
         Log.Debug($"{Thread.Name}: Started");
         var cancellationToken = CancellationSource.Token;
 
-        var updateTimer = Stopwatch.StartNew();
-
         while (!cancellationToken.IsCancellationRequested) {
-            // update state every minute or so
-            if (updateTimer.Elapsed.TotalSeconds >= 15) {
-                foreach (var deviceEntry in DevicesById) {
-                    var device = deviceEntry.Value;
-                    if (device.LastYLStateUpdate.TotalSeconds > 60) {
-                        Log.Verbose($"{Thread.Name}: Updating inactive YL {device}");
-                        foreach (var mqttMessage in device.ComposeYLStateGetMqttMessage(NetId)) {
-                            MqttApiThread.EnqueueMessage(mqttMessage);
-                        }
-                    }
-                }
-                updateTimer.Restart();
-            }
-
-            // done
+            await RunRefresh();
             Thread.Sleep(200);
         }
 
@@ -140,11 +125,30 @@ public sealed class YoLinkConnection : IDisposable {
     }
 
 
+    private readonly Stopwatch RefreshTimer = Stopwatch.StartNew();
+
+    private async Task RunRefresh() {
+        if (RefreshTimer.Elapsed.TotalSeconds < 1) { return; }
+
+        foreach (var deviceEntry in DevicesById) {
+            var device = deviceEntry.Value;
+            if (device.LastYLStateUpdate.TotalSeconds > 10) {
+                Log.Verbose($"{Thread.Name}: Updating inactive YL {device}");
+                foreach (var mqttMessage in device.ComposeYLStateGetMqttMessage()) {
+                    MqttApiThread.EnqueueMessage(mqttMessage);
+                    Thread.Sleep(1);
+                }
+            }
+        }
+        RefreshTimer.Restart();
+    }
+
+
     private void OnDeviceInformationAdded(YoLinkDeviceInformationEventArgs e) {
         var newDevice = Device.Create(e.DeviceInformation);
         DevicesById.TryAdd(newDevice.ID, newDevice);
         Log.Information($"{nameof(YoLinkConnection)}: Added device {newDevice}");
-        foreach (var mqttMessage in newDevice.ComposeYLStateGetMqttMessage(NetId)) {
+        foreach (var mqttMessage in newDevice.ComposeYLStateGetMqttMessage()) {
             MqttApiThread.EnqueueMessage(mqttMessage);
         }
         DeviceAdded?.Invoke(new DeviceEventArgs(newDevice));

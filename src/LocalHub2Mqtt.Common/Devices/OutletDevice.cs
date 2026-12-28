@@ -143,9 +143,9 @@ public sealed class OutletDevice : Device {
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
         return [
-            new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
+            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
                     method = "Outlet.getState",
                     targetDevice = YLDeviceInformation.ID,
@@ -191,7 +191,7 @@ public sealed class OutletDevice : Device {
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         if (State is not null) {
-            Log.Debug($"{nameof(OutletDevice)} {this}: HA requesting state update to {State}");
+            Log.Debug($"{nameof(OutletDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/switch/{HADeviceInformation.UniqueIdentifierBase}/state",
                 State switch {
@@ -226,6 +226,7 @@ public sealed class OutletDevice : Device {
         }
 
         if (Power is not null) {
+            Log.Debug($"{nameof(OutletDevice)} {this}: Update HA power to {Power}");
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power",
                 Power.Value.ToString("0.0", CultureInfo.InvariantCulture)

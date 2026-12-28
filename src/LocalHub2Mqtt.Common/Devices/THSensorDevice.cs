@@ -103,9 +103,9 @@ public sealed class YoLinkTHSensorDevice : Device {
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
         return [
-            new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
+            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
                     method = "THSensor.getState",
                     targetDevice = YLDeviceInformation.ID,
@@ -165,6 +165,7 @@ public sealed class YoLinkTHSensorDevice : Device {
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         if (Temperature is not null) {
+            Log.Debug($"{nameof(YoLinkTHSensorDevice)} {this}: Update HA temperature to {Temperature}");
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/temperature",
                 Temperature.Value.ToString("0.0", CultureInfo.InvariantCulture)
@@ -172,6 +173,7 @@ public sealed class YoLinkTHSensorDevice : Device {
         }
 
         if (Humidity is not null) {
+            Log.Debug($"{nameof(YoLinkTHSensorDevice)} {this}: Update HA humidity to {Humidity}");
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/humidity",
                 Humidity.Value.ToString("0.0", CultureInfo.InvariantCulture)

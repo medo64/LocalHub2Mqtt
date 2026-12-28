@@ -217,10 +217,10 @@ public sealed partial class HAMqttConnection : IDisposable {
 
     private async Task OnApplicationMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs e) {
         var mqttMessage = new HAMqttMessage(e.ApplicationMessage.Topic, e.ApplicationMessage.Payload);
-        Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
         if ("homeassistant".Equals(mqttMessage.GetTopicPart(0), StringComparison.Ordinal)) {
             var uniqueId = mqttMessage.GetTopicPart(2);
             if ((uniqueId is not null) && uniqueId.StartsWith("localhub2mqtt_")) {
+                Log.Verbose($"{Thread.Name}: Received topic {mqttMessage.Topic} {mqttMessage.Payload}");
                 var idParts = uniqueId.Split('_');
                 if (idParts.Length == 3) {
                     var deviceId = idParts[1];

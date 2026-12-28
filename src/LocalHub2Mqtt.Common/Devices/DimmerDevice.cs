@@ -157,9 +157,9 @@ public sealed class DimmerDevice : Device {
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
         return [
-            new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
+            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
                     method = "Dimmer.getState",
                     targetDevice = YLDeviceInformation.ID,
@@ -202,7 +202,7 @@ public sealed class DimmerDevice : Device {
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         if (State is not null) {
-            Log.Debug($"{nameof(DimmerDevice)} {this}: HA requesting state update to {State}");
+            Log.Debug($"{nameof(DimmerDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/state",
                 State switch {
@@ -214,7 +214,7 @@ public sealed class DimmerDevice : Device {
         }
 
         if (Brightness is not null) {
-            Log.Debug($"{nameof(DimmerDevice)} {this}: HA requesting brightness update to {Brightness}");
+            Log.Debug($"{nameof(DimmerDevice)} {this}: Update HA brightness to {Brightness}");
             yield return new HAMqttMessage(
                 $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/brightness",
                 Brightness.Value.ToString(CultureInfo.InvariantCulture)

@@ -91,9 +91,9 @@ public sealed class DoorSensorDevice : Device {
     /// Will return any YoLink message that needs to be sent.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
         return [
-            new YLMqttMessage($"ylsubnet/{netId}/{YLDeviceInformation.ID}/request",
+            new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
                 JsonSerializer.Serialize(new {
                     method = "DoorSensor.getState",
                     targetDevice = YLDeviceInformation.ID,
@@ -134,7 +134,7 @@ public sealed class DoorSensorDevice : Device {
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         if (State is not null) {
-            Log.Debug($"{nameof(SwitchDevice)} {this}: HA requesting state update to {State}");
+            Log.Debug($"{nameof(DoorSensorDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
                 State switch {

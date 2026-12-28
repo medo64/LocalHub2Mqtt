@@ -171,7 +171,7 @@ public abstract class Device {
     /// Returns MQTT message for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public abstract IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId);
+    public abstract IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage();
 
     /// <summary>
     /// Returns MQTT message for Home Assistant device setup.
@@ -203,6 +203,7 @@ public abstract class Device {
     /// </summary>
     public virtual IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
         if (LoraSignalStrength is not null) {
+            Log.Debug($"{nameof(Device)} {this}: Update HA signal strength to {LoraSignalStrength}");
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength",
                 LoraSignalStrength.Value.ToString("0", CultureInfo.InvariantCulture)

@@ -41,7 +41,7 @@ public sealed class UnknownDevice : Device {
     /// Returns JSON payload for state update.
     /// </summary>
     /// <param name="netId">YoLink Net ID.</param>
-    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage(string netId) {
+    public override IEnumerable<YLMqttMessage> ComposeYLStateGetMqttMessage() {
         return [];
     }
 
