@@ -2,3 +2,5 @@ PROJECT_NAME:           LocalHub2Mqtt
 PROJECT_ENTRYPOINT:     src/LocalHub2Mqtt/LocalHub2Mqtt.csproj
 PUBLISH_RUNTIMES:       current
 PUBLISH_SINGLEFILE:     true
+PUBLISH_SELFCONTAINED:  false
+DOCKER_FILE:            Dockerfile

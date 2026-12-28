@@ -26,6 +26,27 @@ The following sensors are supported:
 |               | [Weatherproof Temperature & Humidity Sensor](https://shop.yosmart.com/products/ys8005) |              |
 
 
+## Installation
+
+1. Assumption is that you have SSL configured in Home Assistant with port 443
+used for HTTTPS access and nothing running on port 80.
+
+2. Go back to the **Settings**, **Apps**, **Install App**, click on "hamburger
+menu" (⋮) and select click **Repositories**. Fill in `https://github.com/Medo64/LocalHub2Mqtt`
+and click **Add**. Once repository is added, go back to **Install App** and
+select **HA Redirect**.
+
+[![Open your Home Assistant instance and show the add app repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FMedo64%2FLocalHub2Mqtt)
+
+3. Click on the app and press **Install** and wait till the app is installed.
+
+4. Adjust ports if needed (default is port 80 redirecting to 443).
+
+5. Start the app by going to Info and click **Start**.
+
+Now, when you access HTTP port, you should be redirected to HTTPS.
+
+
 ## Configuration
 
 The following variables have to be set:

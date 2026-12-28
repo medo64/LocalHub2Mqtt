@@ -56,11 +56,11 @@ fi
 
 PROJECT_NAME=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PROJECT_NAME:" | sed  -n 1p | cut -d: -sf2- | xargs )
 if [ "$PROJECT_NAME" = "" ]; then
-    echo "${ANSI_PURPLE}Project name ........: ${ANSI_RED}not found${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Project name .........: ${ANSI_RED}not found${ANSI_RESET}"
     exit 113
 fi
 PROJECT_NAME_LOWER=$( echo "$PROJECT_NAME" | tr '[:upper:]' '[:lower:]' )
-echo "${ANSI_PURPLE}Project name ........: ${ANSI_MAGENTA}$PROJECT_NAME${ANSI_RESET}"
+echo "${ANSI_PURPLE}Project name .........: ${ANSI_MAGENTA}$PROJECT_NAME${ANSI_RESET}"
 
 GIT_INDEX=$( git rev-list --count HEAD 2>/dev/null )
 if [ "$GIT_INDEX" = "" ]; then GIT_INDEX=0; fi
@@ -80,9 +80,9 @@ else
 fi
 
 if [ "$GIT_VERSION" != "" ]; then
-    echo "${ANSI_PURPLE}Git tag version .....: ${ANSI_MAGENTA}$GIT_VERSION${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Git tag version ......: ${ANSI_MAGENTA}$GIT_VERSION${ANSI_RESET}"
 else
-    echo "${ANSI_PURPLE}Git tag version .....: ${ANSI_MAGENTA}-${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Git tag version ......: ${ANSI_MAGENTA}-${ANSI_RESET}"
 fi
 
 if [ "$GIT_VERSION" != "" ]; then
@@ -90,8 +90,8 @@ if [ "$GIT_VERSION" != "" ]; then
 else
     ASSEMBLY_VERSION="0.0.0.$GIT_INDEX"
 fi
-echo "${ANSI_PURPLE}Assembly version ....: ${ANSI_MAGENTA}$ASSEMBLY_VERSION${ANSI_RESET}"
-echo "${ANSI_PURPLE}Assembly version text: ${ANSI_MAGENTA}$ASSEMBLY_VERSION_TEXT${ANSI_RESET}"
+echo "${ANSI_PURPLE}Assembly version .....: ${ANSI_MAGENTA}$ASSEMBLY_VERSION${ANSI_RESET}"
+echo "${ANSI_PURPLE}Assembly version text : ${ANSI_MAGENTA}$ASSEMBLY_VERSION_TEXT${ANSI_RESET}"
 
 PROJECT_ENTRYPOINTS=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PROJECT_ENTRYPOINT:" | cut -d: -sf2- | xargs )
 if [ "$PROJECT_ENTRYPOINTS" = "" ]; then  # auto-detect
@@ -102,7 +102,7 @@ if [ "$PROJECT_ENTRYPOINTS" != "" ]; then
     FIRST_LINE=1
     for PROJECT_ENTRYPOINT in $PROJECT_ENTRYPOINTS; do
         if [ "$FIRST_LINE" -ne 0 ]; then
-            echo -n "${ANSI_PURPLE}Project entry point .: "
+            echo -n "${ANSI_PURPLE}Project entry point ..: "
             FIRST_LINE=0
         else
             echo -n "${ANSI_PURPLE}                       "
@@ -117,34 +117,46 @@ if [ "$PROJECT_ENTRYPOINTS" != "" ]; then
     # main entrypoint controls everything, other entry point is just to build them all
     PROJECT_ENTRYPOINT=$( echo "$PROJECT_ENTRYPOINTS" | tr ' ' '\n' | sed -n 1p )
 else
-    echo "${ANSI_PURPLE}Project entry point .: ${ANSI_RED}not found${ANSI_RESET}" >&2
+    echo "${ANSI_PURPLE}Project entry point ..: ${ANSI_RED}not found${ANSI_RESET}" >&2
     exit 113
 fi
 
 PROJECT_OUTPUTTYPE=$( cat "$SCRIPT_DIR/$PROJECT_ENTRYPOINT" | grep -E "<OutputType>" | sed -n 1p | sed -E "s|.*<OutputType>(.*)</OutputType>.*|\1|g" | xargs | tr '[:upper:]' '[:lower:]' )
 if [ "$PROJECT_OUTPUTTYPE" != "" ]; then
-    echo "${ANSI_PURPLE}Project output type .: ${ANSI_MAGENTA}$PROJECT_OUTPUTTYPE${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Project output type ..: ${ANSI_MAGENTA}$PROJECT_OUTPUTTYPE${ANSI_RESET}"
 else
-    echo "${ANSI_PURPLE}Project output type .: ${ANSI_RED}cannot determine${ANSI_RESET}" >&2
+    echo "${ANSI_PURPLE}Project output type ..: ${ANSI_RED}cannot determine${ANSI_RESET}" >&2
     exit 113
 fi
 
 PUBLISH_SINGLEFILE=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PUBLISH_SINGLEFILE:" | sed  -n 1p | cut -d: -sf2- | xargs | tr '[:upper:]' '[:lower:]' )
 if [ "$PUBLISH_SINGLEFILE" = "true" ] || [ "$PUBLISH_SINGLEFILE" = "false" ]; then
-    echo "${ANSI_PURPLE}Publish single-file .: ${ANSI_MAGENTA}$PUBLISH_SINGLEFILE${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Publish single-file ..: ${ANSI_MAGENTA}$PUBLISH_SINGLEFILE${ANSI_RESET}"
 elif [ "$PROJECT_OUTPUTTYPE" = "exe" ] || [ "$PROJECT_OUTPUTTYPE" = "winexe" ]; then
     PUBLISH_SINGLEFILE=true
-    echo "${ANSI_PURPLE}Publish single-file .: ${ANSI_MAGENTA}$PUBLISH_SINGLEFILE${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Publish single-file ..: ${ANSI_MAGENTA}$PUBLISH_SINGLEFILE${ANSI_RESET}"
 elif [ "$PROJECT_OUTPUTTYPE" = "library" ]; then  # libraries cannot be published as a single file
     PUBLISH_SINGLEFILE=false
-    echo "${ANSI_PURPLE}Publish single-file .: ${ANSI_MAGENTA}$PUBLISH_SINGLEFILE${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Publish single-file ..: ${ANSI_MAGENTA}$PUBLISH_SINGLEFILE${ANSI_RESET}"
 else
     PUBLISH_SINGLEFILE=
 fi
 
+PUBLISH_SELFCONTAINED=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PUBLISH_SELFCONTAINED:" | sed  -n 1p | cut -d: -sf2- | xargs | tr '[:upper:]' '[:lower:]' )
+if [ "$PUBLISH_SELFCONTAINED" = "true" ] || [ "$PUBLISH_SELFCONTAINED" = "false" ]; then
+    echo "${ANSI_PURPLE}Publish self-contained: ${ANSI_MAGENTA}$PUBLISH_SELFCONTAINED${ANSI_RESET}"
+else
+    PUBLISH_SELFCONTAINED=$PUBLISH_SINGLEFILE;  # take default from a single file setting
+    if ! [ "$PUBLISH_SELFCONTAINED" = "" ]; then
+        echo "${ANSI_PURPLE}Publish self-contained: ${ANSI_MAGENTA}$PUBLISH_SELFCONTAINED${ANSI_RESET}"
+    fi
+fi
+
+
+
 PUBLISH_AOT=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PUBLISH_AOT:" | sed  -n 1p | cut -d: -sf2- | xargs | tr '[:upper:]' '[:lower:]' )
 if [ "$PUBLISH_AOT" = "true" ] || [ "$PUBLISH_AOT" = "false" ]; then
-    echo "${ANSI_PURPLE}Publish AOT compile .: ${ANSI_MAGENTA}$PUBLISH_AOT${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Publish AOT compile ..: ${ANSI_MAGENTA}$PUBLISH_AOT${ANSI_RESET}"
 else
     PUBLISH_AOT=
 fi
@@ -153,14 +165,14 @@ PUBLISH_RUNTIMES=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PUBLISH_RUNTIMES:" | sed
 if [ "$PUBLISH_RUNTIMES" = "" ]; then
     PUBLISH_RUNTIMES=current
 fi
-echo "${ANSI_PURPLE}Publish runtimes ....: ${ANSI_MAGENTA}$PUBLISH_RUNTIMES${ANSI_RESET}"
+echo "${ANSI_PURPLE}Publish runtimes .....: ${ANSI_MAGENTA}$PUBLISH_RUNTIMES${ANSI_RESET}"
 
 PROJECT_EXAMPLES=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PROJECT_EXAMPLES_DIR:" | cut -d: -sf2- | xargs )
 if [ "$PROJECT_EXAMPLES" != "" ]; then
     FIRST_LINE=1
     for PROJECT_EXAMPLE in $PROJECT_EXAMPLES; do
         if [ "$FIRST_LINE" -ne 0 ]; then
-            echo -n "${ANSI_PURPLE}Project examples ....: "
+            echo -n "${ANSI_PURPLE}Project examples .....: "
             FIRST_LINE=0
         else
             echo -n "${ANSI_PURPLE}                       "
@@ -174,7 +186,10 @@ if [ "$PROJECT_EXAMPLES" != "" ]; then
     done
 fi
 
-DOCKER_FILE="$(find "$SCRIPT_DIR/src" -type f -name "Dockerfile" -print | sed -n 1p)"
+DOCKER_FILE=$( cat "$SCRIPT_DIR/.meta" | grep -E "^DOCKER_FILE:" | sed  -n 1p | cut -d: -sf2- | xargs )
+if [ "$DOCKER_FILE" = "" ]; then
+    DOCKER_FILE="$(find "$SCRIPT_DIR/src" -type f -name "Dockerfile" -print | sed -n 1p)"
+fi
 
 PACKAGE_LINUX_DOCKER=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PACKAGE_LINUX_DOCKER:" | sed  -n 1p | cut -d: -sf2- | xargs )
 if [ "$PACKAGE_LINUX_DOCKER" = "" ] && [ "$DOCKER_FILE" != "" ]; then
@@ -182,17 +197,17 @@ if [ "$PACKAGE_LINUX_DOCKER" = "" ] && [ "$DOCKER_FILE" != "" ]; then
 fi
 if [ "$PACKAGE_LINUX_DOCKER" != "" ]; then
     if [ "$DOCKER_FILE" != "" ]; then
-        echo "${ANSI_PURPLE}Docker source .......: ${ANSI_MAGENTA}$DOCKER_FILE${ANSI_RESET}"
+        echo "${ANSI_PURPLE}Docker source ........: ${ANSI_MAGENTA}$DOCKER_FILE${ANSI_RESET}"
     else
-        echo "${ANSI_PURPLE}Docker source .......: ${ANSI_RED}not found${ANSI_RESET}" >&2
+        echo "${ANSI_PURPLE}Docker source ........: ${ANSI_RED}not found${ANSI_RESET}" >&2
         exit 113
     fi
-    echo "${ANSI_PURPLE}Docker local image ..: ${ANSI_MAGENTA}$PACKAGE_LINUX_DOCKER${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Docker local image ...: ${ANSI_MAGENTA}$PACKAGE_LINUX_DOCKER${ANSI_RESET}"
 
     PUBLISH_LINUX_DOCKER=$( cat "$SCRIPT_DIR/.meta.private" 2>/dev/null | grep -E "^PUBLISH_LINUX_DOCKER:" | sed  -n 1p | cut -d: -sf2- | xargs )
     if [ "$PUBLISH_LINUX_DOCKER" != "" ]; then
         if [ "$PACKAGE_LINUX_DOCKER" = "" ]; then
-            echo "${ANSI_PURPLE}Docker remote image .: ${ANSI_RED}not found${ANSI_RESET}" >&2
+            echo "${ANSI_PURPLE}Docker remote image ..: ${ANSI_RED}not found${ANSI_RESET}" >&2
             exit 113
         fi
 
@@ -202,16 +217,16 @@ if [ "$PACKAGE_LINUX_DOCKER" != "" ]; then
             DOCKER_IMAGE_NAME="$PACKAGE_LINUX_DOCKER"
         fi
         if [ "$DOCKER_IMAGE_ID" != "" ] && [ "$DOCKER_IMAGE_NAME" != "" ]; then
-            echo "${ANSI_PURPLE}Docker remote image .: ${ANSI_MAGENTA}$DOCKER_IMAGE_ID/$DOCKER_IMAGE_NAME${ANSI_RESET}"
+            echo "${ANSI_PURPLE}Docker remote image ..: ${ANSI_MAGENTA}$DOCKER_IMAGE_ID/$DOCKER_IMAGE_NAME${ANSI_RESET}"
         else
-            echo "${ANSI_PURPLE}Docker remote image .: ${ANSI_RED}not found${ANSI_RESET}" >&2
+            echo "${ANSI_PURPLE}Docker remote image ..: ${ANSI_RED}not found${ANSI_RESET}" >&2
             exit 113
         fi
 
         if [ -d ".meta.docker" ]; then
-            echo "${ANSI_PURPLE}Docker config .......: ${ANSI_MAGENTA}.meta.docker${ANSI_RESET}"
+            echo "${ANSI_PURPLE}Docker config ........: ${ANSI_MAGENTA}.meta.docker${ANSI_RESET}"
         else
-            echo "${ANSI_PURPLE}Docker config .......: ${ANSI_MAGENTA}default${ANSI_RESET}"
+            echo "${ANSI_PURPLE}Docker config ........: ${ANSI_MAGENTA}default${ANSI_RESET}"
         fi
     fi
 fi
@@ -219,9 +234,9 @@ fi
 
 PUBLISH_LINUX_ARCHIVE=$( cat "$SCRIPT_DIR/.meta.private" 2>/dev/null | grep -E "^PUBLISH_LINUX_ARCHIVE:" | sed  -n 1p | cut -d: -sf2- | xargs )
 if [ "$PUBLISH_LINUX_ARCHIVE" = "" ]; then
-    echo "${ANSI_PURPLE}Archive remote ......: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
+    echo "${ANSI_PURPLE}Archive remote .......: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
 else
-    echo "${ANSI_PURPLE}Archive remote ......: ${ANSI_MAGENTA}$PUBLISH_LINUX_ARCHIVE${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Archive remote .......: ${ANSI_MAGENTA}$PUBLISH_LINUX_ARCHIVE${ANSI_RESET}"
 fi
 
 
@@ -232,13 +247,13 @@ if [ "$PACKAGE_LINUX_APPIMAGE" = "" ]; then  # auto-detect
     fi
 fi
 if [ "$PACKAGE_LINUX_APPIMAGE" != "" ]; then
-    echo "${ANSI_PURPLE}AppImage ............: ${ANSI_MAGENTA}$PACKAGE_LINUX_APPIMAGE${ANSI_RESET}"
+    echo "${ANSI_PURPLE}AppImage .............: ${ANSI_MAGENTA}$PACKAGE_LINUX_APPIMAGE${ANSI_RESET}"
 
     PUBLISH_LINUX_APPIMAGE=$( cat "$SCRIPT_DIR/.meta.private" 2>/dev/null | grep -E "^PUBLISH_LINUX_APPIMAGE:" | sed  -n 1p | cut -d: -sf2- | xargs )
     if [ "$PUBLISH_LINUX_APPIMAGE" = "" ]; then
-        echo "${ANSI_PURPLE}AppImage remote .....: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
+        echo "${ANSI_PURPLE}AppImage remote ......: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
     else
-        echo "${ANSI_PURPLE}AppImage remote .....: ${ANSI_MAGENTA}$PUBLISH_LINUX_APPIMAGE${ANSI_RESET}"
+        echo "${ANSI_PURPLE}AppImage remote ......: ${ANSI_MAGENTA}$PUBLISH_LINUX_APPIMAGE${ANSI_RESET}"
     fi
 fi
 
@@ -250,13 +265,13 @@ if [ "$PACKAGE_LINUX_DEB" = "" ]; then  # auto-detect
     fi
 fi
 if [ "$PACKAGE_LINUX_DEB" != "" ]; then
-    echo "${ANSI_PURPLE}Debian package ......: ${ANSI_MAGENTA}$PACKAGE_LINUX_DEB${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Debian package .......: ${ANSI_MAGENTA}$PACKAGE_LINUX_DEB${ANSI_RESET}"
 
     PUBLISH_LINUX_DEB=$( cat "$SCRIPT_DIR/.meta.private" 2>/dev/null | grep -E "^PUBLISH_LINUX_DEB:" | sed  -n 1p | cut -d: -sf2- | xargs )
     if [ "$PUBLISH_LINUX_DEB" = "" ]; then
-        echo "${ANSI_PURPLE}Debian package remote: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
+        echo "${ANSI_PURPLE}Debian package remote : ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
     else
-        echo "${ANSI_PURPLE}Debian package remote: ${ANSI_MAGENTA}$PUBLISH_LINUX_APPIMAGE${ANSI_RESET}"
+        echo "${ANSI_PURPLE}Debian package remote : ${ANSI_MAGENTA}$PUBLISH_LINUX_APPIMAGE${ANSI_RESET}"
     fi
 fi
 
@@ -268,19 +283,19 @@ if [ "$PACKAGE_NUGET" = "" ]; then  # auto-detect
     fi
 fi
 if [ "$PACKAGE_NUGET" != "" ]; then
-    echo "${ANSI_PURPLE}NuGET package .......: ${ANSI_MAGENTA}$PACKAGE_NUGET${ANSI_RESET}"
+    echo "${ANSI_PURPLE}NuGET package ........: ${ANSI_MAGENTA}$PACKAGE_NUGET${ANSI_RESET}"
 
     PACKAGE_NUGET_ENTRYPOINT=$( cat "$SCRIPT_DIR/.meta" | grep -E "^PACKAGE_NUGET_ENTRYPOINT:" | sed  -n 1p | cut -d: -sf2- | xargs )
     if [ "$PACKAGE_NUGET_ENTRYPOINT" = "" ]; then
         PACKAGE_NUGET_ENTRYPOINT=$PROJECT_ENTRYPOINT
     fi
-    echo "${ANSI_PURPLE}NuGET entry point ...: ${ANSI_MAGENTA}$PACKAGE_NUGET_ENTRYPOINT${ANSI_RESET}"
+    echo "${ANSI_PURPLE}NuGET entry point ....: ${ANSI_MAGENTA}$PACKAGE_NUGET_ENTRYPOINT${ANSI_RESET}"
 
     PACKAGE_NUGET_ID=`cat "$PACKAGE_NUGET_ENTRYPOINT" | grep "<PackageId>" | sed 's^</\?PackageId>^^g' | xargs`
     if [ "$PACKAGE_NUGET_ID" = "" ]; then
         PACKAGE_NUGET_ID=$PROJECT_NAME
     fi
-    echo "${ANSI_PURPLE}NuGET package ID ....: ${ANSI_MAGENTA}$PACKAGE_NUGET_ID${ANSI_RESET}"
+    echo "${ANSI_PURPLE}NuGET package ID .....: ${ANSI_MAGENTA}$PACKAGE_NUGET_ID${ANSI_RESET}"
 
     PACKAGE_NUGET_VERSION=`cat "$PACKAGE_NUGET_ENTRYPOINT" | grep "<Version>" | sed 's^</\?Version>^^g' | xargs`
     if [ "$PACKAGE_NUGET_VERSION" = "" ]; then
@@ -289,32 +304,32 @@ if [ "$PACKAGE_NUGET" != "" ]; then
     if [ "$PACKAGE_NUGET_VERSION" = "" ]; then
         PACKAGE_NUGET_VERSION=0.0.0
     fi
-    echo "${ANSI_PURPLE}NuGET package version: ${ANSI_MAGENTA}$PACKAGE_NUGET_VERSION${ANSI_RESET}"
+    echo "${ANSI_PURPLE}NuGET package version : ${ANSI_MAGENTA}$PACKAGE_NUGET_VERSION${ANSI_RESET}"
 
     PACKAGE_NUGET_FRAMEWORKS=`cat "$PACKAGE_NUGET_ENTRYPOINT" | grep "<TargetFramework" | sed 's^</\?TargetFrameworks\?>^^g' | tr ';' ' ' | xargs`
     if [ "$PACKAGE_NUGET_FRAMEWORKS" = "" ]; then
-        echo "${ANSI_PURPLE}NuGET frameworks ....: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
+        echo "${ANSI_PURPLE}NuGET frameworks .....: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
     else
-        echo "${ANSI_PURPLE}NuGET frameworks ....: ${ANSI_MAGENTA}$PACKAGE_NUGET_FRAMEWORKS${ANSI_RESET}"
+        echo "${ANSI_PURPLE}NuGET frameworks .....: ${ANSI_MAGENTA}$PACKAGE_NUGET_FRAMEWORKS${ANSI_RESET}"
     fi
 
     PUBLISH_NUGET_KEY=$( cat "$SCRIPT_DIR/.meta.private" 2>/dev/null | grep -E "^PUBLISH_NUGET_KEY:" | sed  -n 1p | cut -d: -sf2- | xargs )
     if [ "$PUBLISH_NUGET_KEY" = "" ]; then
-        echo "${ANSI_PURPLE}NuGET package key ...: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
+        echo "${ANSI_PURPLE}NuGET package key ....: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
     else
-        echo "${ANSI_PURPLE}NuGET package key ...: ${ANSI_MAGENTA}(configured)${ANSI_RESET}"
+        echo "${ANSI_PURPLE}NuGET package key ....: ${ANSI_MAGENTA}(configured)${ANSI_RESET}"
     fi
 fi
 
 PUBLISH_GITHUB_URL=$( cat "$SCRIPT_DIR/.meta" "$SCRIPT_DIR/.meta.private" 2>/dev/null | grep -E "^PUBLISH_GITHUB_URL:" | sed  -n 1p | cut -d: -sf2- | xargs )
 if [ "$PUBLISH_GITHUB_URL" != "" ]; then
-    echo "${ANSI_PURPLE}GitHub URL ..........: ${ANSI_MAGENTA}$PUBLISH_GITHUB_URL${ANSI_RESET}" >&2
+    echo "${ANSI_PURPLE}GitHub URL ...........: ${ANSI_MAGENTA}$PUBLISH_GITHUB_URL${ANSI_RESET}" >&2
 
     PUBLISH_GITHUB_KEY=$( cat "$SCRIPT_DIR/.meta.private" 2>/dev/null | grep -E "^PUBLISH_GITHUB_KEY:" | sed  -n 1p | cut -d: -sf2- | xargs )
     if [ "$PUBLISH_GITHUB_KEY" = "" ]; then
-        echo "${ANSI_PURPLE}GitHub API key ......: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
+        echo "${ANSI_PURPLE}GitHub API key .......: ${ANSI_YELLOW}(not configured)${ANSI_RESET}" >&2
     else
-        echo "${ANSI_PURPLE}GitHub API key ......: ${ANSI_MAGENTA}(configured)${ANSI_RESET}"
+        echo "${ANSI_PURPLE}GitHub API key .......: ${ANSI_MAGENTA}(configured)${ANSI_RESET}"
     fi
 fi
 
@@ -576,11 +591,6 @@ make_debug() {
         echo "${ANSI_MAGENTA}$(basename $ENTRYPOINT)${ANSI_RESET}"
 
         PUBLISH_EXTRA_ARGS=
-        if [ "$PUBLISH_SINGLEFILE" = "true" ]; then
-            PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS --self-contained true -p:PublishSingleFile=true"
-        elif [ "$PUBLISH_SINGLEFILE" = "false" ]; then
-            PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS --self-contained false -p:PublishSingleFile=false"
-        fi
 
         ENTRYPOINT_OUTPUTTYPE=$( cat "$SCRIPT_DIR/$ENTRYPOINT" | grep -E "<OutputType>" | sed -n 1p | sed -E "s|.*<OutputType>(.*)</OutputType>.*|\1|g" | xargs | tr '[:upper:]' '[:lower:]' )
         if [ "$ENTRYPOINT_OUTPUTTYPE" = "exe" ] || [ "$ENTRYPOINT_OUTPUTTYPE" = "winexe" ]; then
@@ -621,15 +631,14 @@ make_release() {
             echo "${ANSI_MAGENTA}$(basename $ENTRYPOINT) ($RUNTIME)${ANSI_RESET}"
 
             PUBLISH_EXTRA_ARGS=
-            if [ "$PUBLISH_SINGLEFILE" = "true" ]; then
-                PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS --self-contained true -p:PublishSingleFile=true"
-            elif [ "$PUBLISH_SINGLEFILE" = "false" ]; then
-                PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS --self-contained false -p:PublishSingleFile=false"
+            if [ "$PUBLISH_SINGLEFILE" != "" ]; then
+                PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS -p:PublishSingleFile=$PUBLISH_SINGLEFILE"
             fi
-            if [ "$PUBLISH_AOT" = "true" ]; then
-                PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS -p:PublishAot=true"
-            elif [ "$PUBLISH_AOT" = "false" ]; then
-                PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS -p:PublishAot=false"
+            if [ "$PUBLISH_SELFCONTAINED" != "" ]; then
+                PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS --self-contained $PUBLISH_SELFCONTAINED"
+            fi
+            if [ "$PUBLISH_AOT" != "" ]; then
+                PUBLISH_EXTRA_ARGS="$PUBLISH_EXTRA_ARGS -p:PublishAot=$PUBLISH_AOT"
             fi
 
             ENTRYPOINT_OUTPUTTYPE=$( cat "$SCRIPT_DIR/$ENTRYPOINT" | grep -E "<OutputType>" | sed -n 1p | sed -E "s|.*<OutputType>(.*)</OutputType>.*|\1|g" | xargs | tr '[:upper:]' '[:lower:]' )
@@ -1142,9 +1151,9 @@ for NEGTOKEN in $NEGTOKENS; do  # remove tokens we specifically asked not to hav
 done
 
 if [ "$TOKENS" != "" ]; then
-    echo "${ANSI_PURPLE}Make targets ........: ${ANSI_MAGENTA}$TOKENS${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Make targets .........: ${ANSI_MAGENTA}$TOKENS${ANSI_RESET}"
 else
-    echo "${ANSI_PURPLE}Make targets ........: ${ANSI_RED}not found${ANSI_RESET}"
+    echo "${ANSI_PURPLE}Make targets .........: ${ANSI_RED}not found${ANSI_RESET}"
     exit 113
 fi
 echo

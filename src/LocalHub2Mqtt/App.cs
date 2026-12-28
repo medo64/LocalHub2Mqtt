@@ -80,7 +80,7 @@ internal static class App {
 
         var localhubHost = GetParsedValue(parseResult.GetValue(localhubHostOption), "LOCALHUB_HOST", default(string));
         if (string.IsNullOrEmpty(localhubHost)) {
-            Log.Error("Cannot determine Local Hub host (LOCALHUB_HOST, --localhub-host)");
+            Log.Error("Cannot determine Local Hub host (localhub_host, LOCALHUB_HOST, --localhub-host)");
             return 1;
         } else {
             // TODO validate host resolves to IP
@@ -89,7 +89,7 @@ internal static class App {
 
         var localhubNet = GetParsedValue(parseResult.GetValue(localhubNetOption), "LOCALHUB_NET", default(string));
         if (string.IsNullOrEmpty(localhubNet)) {
-            Log.Error("Cannot determine Local Hub net (LOCALHUB_NET, --localhub-net)");
+            Log.Error("Cannot determine Local Hub net (localhub_net, LOCALHUB_NET, --localhub-net)");
             return 1;
         } else {
             Log.Debug($"LOCALHUB_NET={localhubNet}");
@@ -97,7 +97,7 @@ internal static class App {
 
         var localhubClient = GetParsedValue(parseResult.GetValue(localhubClientOption), "LOCALHUB_CLIENT", default(string));
         if (localhubClient == null) {
-            Log.Error("Cannot determine Local Hub client ID (LOCALHUB_CLIENT, --localhub-client)");
+            Log.Error("Cannot determine Local Hub client ID (localhub_client, LOCALHUB_CLIENT, --localhub-client)");
             return 1;
         } else {
             Log.Debug($"LOCALHUB_CLIENT={localhubClient}");
@@ -105,7 +105,7 @@ internal static class App {
 
         var localhubSecret = GetParsedValue(parseResult.GetValue(localhubSecretOption), "LOCALHUB_SECRET", default(string));
         if (localhubSecret == null) {
-            Log.Error("Cannot determine Local Hub secret (LOCALHUB_SECRET, --localhub-secret)");
+            Log.Error("Cannot determine Local Hub secret (localhub_secret, LOCALHUB_SECRET, --localhub-secret)");
             return 1;
         } else {
             Log.Debug($"LOCALHUB_SECRET=...");
@@ -113,16 +113,16 @@ internal static class App {
 
         var mqttHost = GetParsedValue(parseResult.GetValue(mqttHostOption), "HA_MQTT_HOST", default(string));
         if (string.IsNullOrEmpty(mqttHost)) {
-            Log.Error("Cannot determine Home Assistant MQTT host (HA_MQTT_HOST, --mqtt-host)");
+            Log.Error("Cannot determine Home Assistant MQTT host (ha_mqtt_host, HA_MQTT_HOST, --mqtt-host)");
             return 1;
         } else {
             // TODO validate host resolves to IP
             Log.Debug($"HA_MQTT_HOST={mqttHost}");
         }
 
-        var mqttPort = GetParsedValue(parseResult.GetValue(mqttHostOption), "HA_MQTT_PORT", 1883);
+        var mqttPort = GetParsedValue(parseResult.GetValue(mqttPortOption), "HA_MQTT_PORT", 1883);
         if ((mqttPort is null) || (mqttPort is <= 0 or > 65535)) {
-            Log.Error("Cannot determine Home Assistant MQTT port (HA_MQTT_PORT, --mqtt-port)");
+            Log.Error("Cannot determine Home Assistant MQTT port (ha_mqtt_port, HA_MQTT_PORT, --mqtt-port)");
             return 1;
         } else {
             Log.Debug($"HA_MQTT_PORT={mqttPort}");
@@ -130,7 +130,7 @@ internal static class App {
 
         var mqttUserName = GetParsedValue(parseResult.GetValue(mqttUsernameOption), "HA_MQTT_USERNAME", default(string));
         if (mqttUserName == null) {
-            Log.Error("Cannot determine Home Assistant MQTT user name (HA_MQTT_USERNAME, --mqtt-username)");
+            Log.Error("Cannot determine Home Assistant MQTT user name (ha_mqtt_user, HA_MQTT_USERNAME, --mqtt-username)");
             return 1;
         } else {
             Log.Debug($"HA_MQTT_USERNAME={mqttUserName}");
@@ -138,7 +138,7 @@ internal static class App {
 
         var mqttPassword = GetParsedValue(parseResult.GetValue(mqttPasswordOption), "HA_MQTT_PASSWORD", default(string));
         if (mqttPassword == null) {
-            Log.Error("Cannot determine Home Assistant MQTT password (HA_MQTT_PASSWORD, --mqtt-password)");
+            Log.Error("Cannot determine Home Assistant MQTT password (ha_mqtt_password, HA_MQTT_PASSWORD, --mqtt-password)");
             return 1;
         } else {
             Log.Debug($"HA_MQTT_PASSWORD=...");
@@ -204,7 +204,7 @@ internal static class App {
             if (int.TryParse(parsedValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ip)) {
                 return ip;
             } else {
-                Log.Warning($"Cannot convert '{envVariableName}' to integer");
+                Log.Warning($"Cannot convert '{envVariableName}={parsedValue}' to integer");
             }
         }
         return defaultValue;
