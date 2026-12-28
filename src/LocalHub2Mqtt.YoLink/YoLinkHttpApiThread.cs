@@ -230,9 +230,22 @@ internal sealed class YoLinkHttpApiThread {
                 }
                 Log.Verbose($"{Thread.Name}: Received JSON {Encoding.UTF8.GetString(memoryStream.ToArray())}");
 #endif
-                return JsonSerializer.Deserialize<YoLinkDeviceInformationJson[]>(
-                    json.RootElement.GetProperty("data").GetProperty("devices").GetRawText(),
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+
+                var deserializedInfos = JsonSerializer.Deserialize<YoLinkDeviceInformationJson[]>(
+                     json.RootElement.GetProperty("data").GetProperty("devices").GetRawText(),
+                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+
+#if !DEBUG
+                return deserializedInfos;
+#else
+                var filter = Environment.GetEnvironmentVariable("DEVICE_NAME_FILTER");
+                var deviceInfos = new List<YoLinkDeviceInformationJson>();
+                foreach (var deviceInfo in deserializedInfos) {
+                    if ((filter is not null) && !deviceInfo.Name.Contains(filter)) { continue; }
+                    deviceInfos.Add(deviceInfo);
+                }
+                return deviceInfos.ToArray();
+#endif
             }
         } catch (Exception ex) {
             Log.Error(ex, $"{Thread.Name}: Cannot retrieve device information");
