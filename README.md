@@ -10,20 +10,21 @@ This application will use Local Hub and MQTT integration to push YoLink sensors 
 
 The following sensors are supported:
 
-| Category      | Device                                                                                 | Comment      |
-|---------------|----------------------------------------------------------------------------------------|--------------|
-| Door sensor   | [Door Sensor](https://shop.yosmart.com/products/ys7704)                                |              |
-| Leak sensor   | [Water Leak Sensor 1](https://shop.yosmart.com/products/ys7903)                        |              |
-|               | [Water Leak Sensor 2](https://shop.yosmart.com/products/ys7904g)                       | (not tested) |
-| Motion sensor | [Indoor Motion Sensor](https://shop.yosmart.com/products/ys7804)                       |              |
-| Outlet        | [Energy Plug, 15A](https://shop.yosmart.com/products/ys6614)                           | (not tested) |
-|               | [Smart Plug with Power Monitoring](https://shop.yosmart.com/products/ys6602)           |              |
-| Switch        | [Dimmer Switch](https://shop.yosmart.com/products/ys5707)                              |              |
-|               | [FlexSwitch](https://shop.yosmart.com/products/ys5709)                                 |              |
-|               | [In-Wall Switch 2](https://shop.yosmart.com/products/ys5708)                           |              |
-| TH sensor     | [Temperature & Humidity Sensor](https://shop.yosmart.com/products/ys8003)              |              |
-|               | [Temperature Sensor YS8017](https://shop.yosmart.com/products/ys8017)                  | (not tested) |
-|               | [Weatherproof Temperature & Humidity Sensor](https://shop.yosmart.com/products/ys8005) |              |
+| Category         | Device                                                                                 | Comment      |
+|------------------|----------------------------------------------------------------------------------------|--------------|
+| Door sensor      | [Door Sensor](https://shop.yosmart.com/products/ys7704)                                |              |
+| Leak sensor      | [Water Leak Sensor 1](https://shop.yosmart.com/products/ys7903)                        |              |
+|                  | [Water Leak Sensor 2](https://shop.yosmart.com/products/ys7904g)                       | (not tested) |
+| Motion sensor    | [Indoor Motion Sensor](https://shop.yosmart.com/products/ys7804)                       |              |
+| Outlet           | [Energy Plug, 15A](https://shop.yosmart.com/products/ys6614)                           | (not tested) |
+|                  | [Smart Plug with Power Monitoring](https://shop.yosmart.com/products/ys6602)           |              |
+| Switch           | [Dimmer Switch](https://shop.yosmart.com/products/ys5707)                              |              |
+|                  | [FlexSwitch](https://shop.yosmart.com/products/ys5709)                                 |              |
+|                  | [In-Wall Switch 2](https://shop.yosmart.com/products/ys5708)                           |              |
+| TH sensor        | [Temperature & Humidity Sensor](https://shop.yosmart.com/products/ys8003)              |              |
+|                  | [Temperature Sensor YS8017](https://shop.yosmart.com/products/ys8017)                  | (not tested) |
+|                  | [Weatherproof Temperature & Humidity Sensor](https://shop.yosmart.com/products/ys8005) |              |
+| Vibration sensor | [Vibration Sensor](https://shop.yosmart.com/products/ys7201)                           |              |
 
 
 ## Installation
