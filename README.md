@@ -97,3 +97,8 @@ The following MQTT configuration is needed for integration to work:
 
 Here I assume you have Mosquitto broker app installed as Home Assistant app.
 You can use any other MQTT too, but I assume you know where to find this information if you successfully integrated it with Home Assistant.
+
+
+## Docker
+
+If you are running Home Assistant in the docker, you can also get [LocalHub2MQTT docker image](https://hub.docker.com/r/medo64/localhub2mqtt).
