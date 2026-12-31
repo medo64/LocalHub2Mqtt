@@ -173,6 +173,7 @@ public sealed partial class HAMqttConnection : IDisposable {
                 }
             } catch (Exception ex) {
                 Log.Error(ex, $"{Thread.Name}: Exception reconnecting MQTT");
+                Thread.Sleep(500);
             }
         }
     }
@@ -194,6 +195,7 @@ public sealed partial class HAMqttConnection : IDisposable {
             } catch (Exception ex) {
                 Log.Error(ex, $"{Thread.Name}: Exception publishing topic {queuedMessage.Topic}");
                 PublishQueue.TryEnqueue(queuedMessage);
+                Thread.Sleep(500);
             }
 
             if (sw.ElapsedMilliseconds > 100) { break; } else { Thread.Sleep(1); }  // limit running time

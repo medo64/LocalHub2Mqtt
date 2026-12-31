@@ -144,6 +144,7 @@ internal sealed class YoLinkHttpApiThread {
                 }
             } catch (Exception ex) {
                 Log.Error(ex, $"{Thread.Name}: Token retrieval exception");
+                Thread.Sleep(500);
             }
         }
     }
@@ -249,6 +250,7 @@ internal sealed class YoLinkHttpApiThread {
             }
         } catch (Exception ex) {
             Log.Error(ex, $"{Thread.Name}: Cannot retrieve device information");
+                Thread.Sleep(500);
         }
 
         return null;
