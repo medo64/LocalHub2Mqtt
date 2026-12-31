@@ -19,7 +19,7 @@ public sealed class MotionSensorDevice : Device {
     /// <summary>
     /// Gets state.
     /// </summary>
-    public MotionState? State { get; private set; }
+    public SensorValue<MotionState> State { get; } = new("");
 
 
     #region Updates
@@ -50,8 +50,7 @@ public sealed class MotionSensorDevice : Device {
                     "alert" => MotionState.Detected,
                     _ => default(MotionState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(MotionSensorDevice)} {this}: YL report updated state to {State}");
                 }
@@ -63,8 +62,7 @@ public sealed class MotionSensorDevice : Device {
                     "alert" => MotionState.Detected,
                     _ => default(MotionState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(MotionSensorDevice)} {this}: YL response updated state to {State}");
                 }
@@ -128,11 +126,11 @@ public sealed class MotionSensorDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
-        if (State is not null) {
+        if (State.TryGetValue(out var curState)) {
             Log.Debug($"{nameof(MotionSensorDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
-                State switch {
+                curState switch {
                     MotionState.Clear => "CLEAR",
                     MotionState.Detected => "DETECTED",
                     _ => "",

@@ -24,12 +24,12 @@ public sealed class YoLinkTHSensorDevice : Device {
     /// <summary>
     /// Gets temperature.
     /// </summary>
-    public double? Temperature { get; private set; }
+    public SensorValue<double> Temperature { get; } = new("°C");
 
     /// <summary>
     /// Gets humidity.
     /// </summary>
-    public double? Humidity { get; private set; }
+    public SensorValue<double> Humidity { get; } = new("%");
 
 
     #region Updates
@@ -57,32 +57,28 @@ public sealed class YoLinkTHSensorDevice : Device {
             var jsonEvent = JsonHelpers.GetString(jsonDocument, "event");
             if ("THSensor.setState".Equals(jsonEvent, StringComparison.Ordinal)) {
                 var newTemperature = JsonHelpers.GetDouble(jsonDocument, "data", "state", "temperature");
-                if ((newTemperature is not null) && (Temperature != newTemperature)) {
-                    Temperature = newTemperature;
+                if (Temperature.UpdateValue(newTemperature)) {
                     anyUpdate = true;
-                    Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated temperature to {Temperature:0.0}°C");
+                    Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated temperature to {Temperature:0.0}");
                 }
                 var newHumidity = JsonHelpers.GetDouble(jsonDocument, "data", "state", "humidity");
-                if ((newHumidity is not null) && (Humidity != newHumidity)) {
-                    Humidity = newHumidity;
+                if (Humidity.UpdateValue(newHumidity)) {
                     anyUpdate = true;
-                    Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated humidity to {Humidity:0.0}%");
+                    Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated humidity to {Humidity:0.0}");
                 }
             }
         } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var jsonMethod = JsonHelpers.GetString(jsonDocument, "method");
             if ("THSensor.getState".Equals(jsonMethod)) {
                 var newTemperature = JsonHelpers.GetDouble(jsonDocument, "data", "state", "temperature");
-                if ((newTemperature is not null) && (Temperature != newTemperature)) {
-                    Temperature = newTemperature;
+                if (Temperature.UpdateValue(newTemperature)) {
                     anyUpdate = true;
-                    Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated temperature to {Temperature:0.0}°C");
+                    Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated temperature to {Temperature:0.0}");
                 }
                 var newHumidity = JsonHelpers.GetDouble(jsonDocument, "data", "state", "humidity");
-                if ((newHumidity is not null) && (Humidity != newHumidity)) {
-                    Humidity = newHumidity;
+                if (Humidity.UpdateValue(newHumidity)) {
                     anyUpdate = true;
-                    Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated humidity to {Humidity:0.0}%");
+                    Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated humidity to {Humidity:0.0}");
                 }
             }
         }
@@ -126,7 +122,7 @@ public sealed class YoLinkTHSensorDevice : Device {
                 state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/temperature",
                 device_class = "temperature",
                 state_class = "measurement",
-                unit_of_measurement = "°C",
+                unit_of_measurement = Temperature.Unit,
                 expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
@@ -145,7 +141,7 @@ public sealed class YoLinkTHSensorDevice : Device {
                 state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/humidity",
                 device_class = "humidity",
                 state_class = "measurement",
-                unit_of_measurement = "%",
+                unit_of_measurement = Humidity.Unit,
                 expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
@@ -163,19 +159,19 @@ public sealed class YoLinkTHSensorDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
-        if (Temperature is not null) {
+        if (Temperature.TryGetValue(out var curTemperature)) {
             Log.Debug($"{nameof(YoLinkTHSensorDevice)} {this}: Update HA temperature to {Temperature}");
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/temperature",
-                Temperature.Value.ToString("0.0", CultureInfo.InvariantCulture)
+                curTemperature.ToString("0.0", CultureInfo.InvariantCulture)
             );
         }
 
-        if (Humidity is not null) {
+        if (Humidity.TryGetValue(out var curHumidity)) {
             Log.Debug($"{nameof(YoLinkTHSensorDevice)} {this}: Update HA humidity to {Humidity}");
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/humidity",
-                Humidity.Value.ToString("0.0", CultureInfo.InvariantCulture)
+                curHumidity.ToString("0.0", CultureInfo.InvariantCulture)
             );
         }
 

@@ -19,7 +19,7 @@ public sealed class DoorSensorDevice : Device {
     /// <summary>
     /// Gets state of door.
     /// </summary>
-    public DoorState? State { get; private set; }
+    public SensorValue<DoorState> State { get; } = new("");
 
 
     #region Updates
@@ -51,8 +51,7 @@ public sealed class DoorSensorDevice : Device {
                     "closed" => DoorState.Closed,
                     _ => default(DoorState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(DoorSensorDevice)} {this}: YL report updated state to {State}");
                 }
@@ -66,8 +65,7 @@ public sealed class DoorSensorDevice : Device {
                     "closed" => DoorState.Closed,
                     _ => default(DoorState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(DoorSensorDevice)} {this}: YL response updated state to {State}");
                 }
@@ -132,11 +130,11 @@ public sealed class DoorSensorDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
-        if (State is not null) {
+        if (State.TryGetValue(out var curState)) {
             Log.Debug($"{nameof(DoorSensorDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
-                State switch {
+                curState switch {
                     DoorState.Closed => "CLOSED",
                     DoorState.Open => "OPEN",
                     _ => "",

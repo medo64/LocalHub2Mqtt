@@ -20,12 +20,12 @@ public sealed class OutletDevice : Device {
     /// <summary>
     /// Gets outlet state.
     /// </summary>
-    public OutletState? State { get; private set; }
+    public SensorValue<OutletState> State { get; } = new("");
 
     /// <summary>
     /// Gets power usage.
     /// </summary>
-    public double? Power { get; private set; }
+    public SensorValue<double> Power { get; } = new("W");
     private bool PowerSetup = false;
 
 
@@ -58,17 +58,15 @@ public sealed class OutletDevice : Device {
                     "closed" => OutletState.Off,
                     _ => default(OutletState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(OutletDevice)} {this}: YL report updated state to {State}");
                 }
                 var newPowerLevel = JsonHelpers.GetInt32(jsonDocument, "data", "power");
                 var newPower = newPowerLevel / 10.0;
-                if ((newPower is not null) && (Power != newPower)) {
-                    Power = newPower;
+                if (Power.UpdateValue(newPower)) {
                     anyUpdate = true;
-                    Log.Debug($"{nameof(Device)}: {this} YL report updated power to {Power} W");
+                    Log.Debug($"{nameof(Device)}: {this} YL report updated power to {Power}");
                 }
             }
         } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
@@ -79,17 +77,15 @@ public sealed class OutletDevice : Device {
                     "closed" => OutletState.Off,
                     _ => default(OutletState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(OutletDevice)} {this}: YL response updated state to {State}");
                 }
                 var newPowerLevel = JsonHelpers.GetInt32(jsonDocument, "data", "power");
                 var newPower = newPowerLevel / 10.0;
-                if ((newPower is not null) && (Power != newPower)) {
-                    Power = newPower;
+                if (Power.UpdateValue(newPower)) {
                     anyUpdate = true;
-                    Log.Debug($"{nameof(Device)}: {this} YL report updated power to {Power} W");
+                    Log.Debug($"{nameof(Device)}: {this} YL report updated power to {Power}");
                 }
             }
         }
@@ -190,11 +186,11 @@ public sealed class OutletDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
-        if (State is not null) {
+        if (State.TryGetValue(out var curState)) {
             Log.Debug($"{nameof(OutletDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/switch/{HADeviceInformation.UniqueIdentifierBase}/state",
-                State switch {
+                curState switch {
                     OutletState.On => "ON",
                     OutletState.Off => "OFF",
                     _ => "",
@@ -202,34 +198,34 @@ public sealed class OutletDevice : Device {
             );
         }
 
-        if ((Power is not null) && !PowerSetup) {
-            yield return new HAMqttMessage(
-                $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power/config",
-                new {
-                    name = "Power",
-                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_power",
-                    state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power",
-                    device_class = "power",
-                    state_class = "measurement",
-                    unit_of_measurement = "W",
-                    suggested_display_precision = 1,
-                    expire_after = Settings.HAExpireAfter,
-                    device = new {
-                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
-                        name = HADeviceInformation.Name,
-                        manufacturer = HADeviceInformation.Manufacturer,
-                        model = HADeviceInformation.Model,
+        if (Power.TryGetValue(out var curPower)) {
+            if (!PowerSetup) {
+                yield return new HAMqttMessage(
+                    $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power/config",
+                    new {
+                        name = "Power",
+                        unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_power",
+                        state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power",
+                        device_class = "power",
+                        state_class = "measurement",
+                        unit_of_measurement = Power.Unit,
+                        suggested_display_precision = 1,
+                        expire_after = Settings.HAExpireAfter,
+                        device = new {
+                            identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                            name = HADeviceInformation.Name,
+                            manufacturer = HADeviceInformation.Manufacturer,
+                            model = HADeviceInformation.Model,
+                        }
                     }
-                }
-            );
-            PowerSetup = true;
-        }
+                );
+                PowerSetup = true;
+            }
 
-        if (Power is not null) {
             Log.Debug($"{nameof(OutletDevice)} {this}: Update HA power to {Power}");
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/power",
-                Power.Value.ToString("0.0", CultureInfo.InvariantCulture)
+                curPower.ToString("0.0", CultureInfo.InvariantCulture)
             );
         }
 

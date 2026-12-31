@@ -165,10 +165,14 @@ public sealed partial class HAMqttConnection : IDisposable {
             }
             ConnectRetryTimer.Restart();
         } else {  // was already connected
-            await MqttClient.ReconnectAsync();
-            if (!MqttClient.IsConnected) {
-                ConnectRetryIn = Math.Min(Math.Max(ConnectRetryIn * 2, 1), 60);
-                Log.Warning($"{Thread.Name}: Failed to reconnect to {Host}:{Port}; retrying in {ConnectRetryIn} seconds");
+            try {
+                await MqttClient.ReconnectAsync();
+                if (!MqttClient.IsConnected) {
+                    ConnectRetryIn = Math.Min(Math.Max(ConnectRetryIn * 2, 1), 60);
+                    Log.Warning($"{Thread.Name}: Failed to reconnect to {Host}:{Port}; retrying in {ConnectRetryIn} seconds");
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, $"{Thread.Name}: Exception reconnecting MQTT");
             }
         }
     }
