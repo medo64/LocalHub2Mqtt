@@ -15,7 +15,7 @@ internal static class App {
         var assemblyName = Assembly.GetExecutingAssembly().GetName();
 
         var logLevelOption = new Option<string?>("--log-level", "-l") {
-            Description = "Debug level [Verbose, Debug, Information, Warning, Error, Fatal]",
+            Description = "Debug level [Trace, Debug, Information, Warning, Error, Fatal]",
             Arity = ArgumentArity.ExactlyOne,
         };
 

@@ -31,6 +31,10 @@ if [ "$HA_MQTT_PASSWORD" = "" ]; then
     export HA_MQTT_PASSWORD=$( jq -r '.ha_mqtt_password' /data/options.json 2>/dev/null )
 fi
 
+if [ "$LOG_LEVEL" = "" ]; then
+    export LOG_LEVEL=$( jq -r '.log+level' /data/options.json 2>/dev/null )
+fi
+
 exec ./lh2mqtt                             \
     --localhub-host   "$LOCALHUB_HOST"     \
     --localhub-net    "$LOCALHUB_NET"      \
@@ -39,4 +43,5 @@ exec ./lh2mqtt                             \
     --mqtt-host       "$HA_MQTT_HOST"      \
     --mqtt-port       "$HA_MQTT_PORT"      \
     --mqtt-username   "$HA_MQTT_USERNAME"  \
-    --mqtt-password   "$HA_MQTT_PASSWORD"
+    --mqtt-password   "$HA_MQTT_PASSWORD"  \
+    --log-level       "$LOG_LEVEL"

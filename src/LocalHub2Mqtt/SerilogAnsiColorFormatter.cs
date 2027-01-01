@@ -14,14 +14,14 @@ public class SerilogAnsiColorFormatter : ITextFormatter {
             LogEventLevel.Information => "\u001b[96m",
             LogEventLevel.Warning => "\u001b[93m",
             LogEventLevel.Error => "\u001b[91m",
-            LogEventLevel.Fatal => "\u001b[91m",
+            LogEventLevel.Fatal => "\u001b[1;91m",
             _ => "\u001b[0m"
         };
         output.Write(color);
 
         output.Write($"{logEvent.Timestamp:yyyy-MM-dd HH:mm:ss.fff}");
         output.Write(logEvent.Level switch {
-            LogEventLevel.Verbose => " <V> ",
+            LogEventLevel.Verbose => " <T> ",
             LogEventLevel.Debug => " <D> ",
             LogEventLevel.Information => " <I> ",
             LogEventLevel.Warning => " <W> ",

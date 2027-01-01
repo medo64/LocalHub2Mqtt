@@ -22,6 +22,7 @@ options:
   ha_mqtt_port: 1883
   ha_mqtt_user: ""
   ha_mqtt_password: ""
+  log_level: info
 
 schema:
   localhub_host: str
@@ -32,3 +33,4 @@ schema:
   ha_mqtt_port: port
   ha_mqtt_user: str
   ha_mqtt_password: password
+  log_level: "list(trace|debug|info|warning|error)"
