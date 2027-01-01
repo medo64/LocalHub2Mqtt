@@ -1,8 +1,9 @@
 namespace LocalHub2Mqtt;
 
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using Serilog;
 
 /// <summary>
@@ -15,8 +16,8 @@ public sealed class UniqueTopicQueue {
     }
 
     private readonly string Name;
-    private readonly ConcurrentDictionary<string, MqttMessage> MessageByTopic = new(StringComparer.Ordinal);
-    private readonly ConcurrentQueue<MqttMessage> Messages = new();
+    private readonly Lock SyncRoot = new();
+    private readonly LinkedList<MqttMessage> Messages = new();
 
 
     /// <summary>
@@ -24,13 +25,20 @@ public sealed class UniqueTopicQueue {
     /// </summary>
     /// <param name="message">Message.</param>
     public bool TryEnqueue(MqttMessage message) {
-        if (MessageByTopic.TryAdd(message.Topic, message)) {
+        lock (SyncRoot) {
+            var item = Messages.First;
+            while (item is not null) {
+                if (item.Value.Topic.Equals(message.Topic, StringComparison.Ordinal)) {
+                    Log.Verbose($"{nameof(UniqueTopicQueue)}/{Name}: Enqueuing topic {message.Topic} ({Messages.Count} pending)");
+                    item.Value = message;  // replace item with the same topic that is already enqueued
+                    return true;
+                }
+                item = item.Next;
+            }
+
             Log.Verbose($"{nameof(UniqueTopicQueue)}/{Name}: Enqueuing topic {message.Topic} ({Messages.Count} already pending)");
-            Messages.Enqueue(message);
+            Messages.AddLast(message);
             return true;
-        } else {
-            Log.Verbose($"{nameof(UniqueTopicQueue)}/{Name}: Not enqueuing duplicate topic {message.Topic}");
-            return false;
         }
     }
 
@@ -39,13 +47,16 @@ public sealed class UniqueTopicQueue {
     /// </summary>
     /// <param name="message">Message.</param>
     public bool TryDequeue([NotNullWhen(true)] out MqttMessage message) {
-        if (Messages.TryDequeue(out var queuedMessage)) {
-            message = queuedMessage;
-            MessageByTopic.TryRemove(queuedMessage.Topic, out _);
+        lock (SyncRoot) {
+            if (Messages.First is null) {
+                message = null!;
+                return false;
+            }
+
+            message = Messages.First.Value;
+            Messages.RemoveFirst();
+            Log.Verbose($"{nameof(UniqueTopicQueue)}/{Name}: Dequeuing topic {message.Topic} ({Messages.Count} still pending)");
             return true;
-        } else {
-            message = null!;
-            return false;
         }
     }
 

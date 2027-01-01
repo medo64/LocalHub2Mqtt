@@ -41,18 +41,18 @@ public abstract class Device {
     /// <summary>
     /// Gets signal strength.
     /// </summary>
-    public int? LoraSignalStrength { get; private set; }
+    public SensorValue<int> LoraSignalStrength { get; } = new("dBm");
 
     /// <summary>
     /// Gets battery level.
     /// </summary>
-    public int? BatteryPercent { get; private set; }
+    public SensorValue<int> BatteryPercent { get; } = new("%");
     private bool BatteryPercentSetup = false;
 
     /// <summary>
     /// Gets if battery level is low.
     /// </summary>
-    public bool? LowBatteryAlarm { get; private set; }
+    public SensorValue<bool> LowBatteryAlarm { get; } = new("");
     private bool LowBatteryAlarmSetup = false;
 
 
@@ -101,41 +101,35 @@ public abstract class Device {
 
         if ("report".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "loraInfo", "signal") ?? JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
-            if ((newLoraSignalStrength != null) && (LoraSignalStrength != newLoraSignalStrength)) {
-                LoraSignalStrength = newLoraSignalStrength;
+            if (LoraSignalStrength.UpdateValue(newLoraSignalStrength)) {
                 anyUpdate = true;
-                Log.Debug($"{nameof(Device)}: {this} YL report updated signal strength to {LoraSignalStrength} dBm");
+                Log.Debug($"{nameof(Device)}: {this} YL report updated signal strength to {LoraSignalStrength}");
             }
             var newBatteryLevel = JsonHelpers.GetInt32(json, "data", "state", "battery");
             var newBatteryPercent = newBatteryLevel * 25;
-            if ((newBatteryPercent is not null) && (BatteryPercent != newBatteryPercent)) {
-                BatteryPercent = newBatteryPercent;
+            if (BatteryPercent.UpdateValue(newBatteryPercent)) {
                 anyUpdate = true;
-                Log.Debug($"{nameof(Device)}: {this} YL report updated battery to {BatteryPercent}%");
+                Log.Debug($"{nameof(Device)}: {this} YL report updated battery to {BatteryPercent}");
             }
             var newLowBatteryAlarm = JsonHelpers.GetBoolean(json, "data", "state", "alarm", "lowBattery");
-            if ((newLowBatteryAlarm is not null) && (LowBatteryAlarm != newLowBatteryAlarm)) {
-                LowBatteryAlarm = newLowBatteryAlarm;
+            if (LowBatteryAlarm.UpdateValue(newLowBatteryAlarm)) {
                 anyUpdate = true;
                 Log.Debug($"{nameof(Device)}: {this} YL report updated low battery alarm to {LowBatteryAlarm}");
             }
         } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
-            if ((newLoraSignalStrength != null) && (LoraSignalStrength != newLoraSignalStrength)) {
-                LoraSignalStrength = newLoraSignalStrength;
+            if (LoraSignalStrength.UpdateValue(newLoraSignalStrength)) {
                 anyUpdate = true;
-                Log.Debug($"{nameof(Device)}: {this} YL response updated signal strength to {LoraSignalStrength} dBm");
+                Log.Debug($"{nameof(Device)}: {this} YL response updated signal strength to {LoraSignalStrength}");
             }
             var newBatteryLevel = JsonHelpers.GetInt32(json, "data", "state", "battery");
             var newBatteryPercent = newBatteryLevel * 25;
-            if ((newBatteryPercent is not null) && (BatteryPercent != newBatteryPercent)) {
-                BatteryPercent = newBatteryPercent;
+            if (BatteryPercent.UpdateValue(newBatteryPercent)) {
                 anyUpdate = true;
-                Log.Debug($"{nameof(Device)}: {this} YL response updated battery to {BatteryPercent}%");
+                Log.Debug($"{nameof(Device)}: {this} YL response updated battery to {BatteryPercent}");
             }
             var newLowBatteryAlarm = JsonHelpers.GetBoolean(json, "data", "state", "alarm", "lowBattery");
-            if ((newLowBatteryAlarm is not null) && (LowBatteryAlarm != newLowBatteryAlarm)) {
-                LowBatteryAlarm = newLowBatteryAlarm;
+            if (LowBatteryAlarm.UpdateValue(newLowBatteryAlarm)) {
                 anyUpdate = true;
                 Log.Debug($"{nameof(Device)}: {this} YL response updated low battery alarm to {LowBatteryAlarm}");
             }
@@ -186,7 +180,7 @@ public abstract class Device {
                 entity_category = "diagnostic",
                 device_class = "signal_strength",
                 state_class = "measurement",
-                unit_of_measurement = "dBm",
+                unit_of_measurement = LoraSignalStrength.Unit,
                 expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
@@ -202,79 +196,83 @@ public abstract class Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public virtual IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
-        if (LoraSignalStrength is not null) {
+        if (LoraSignalStrength.TryGetValue(out var curLoraSignalStrength)) {
             Log.Debug($"{nameof(Device)} {this}: Update HA signal strength to {LoraSignalStrength}");
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/signal_strength",
-                LoraSignalStrength.Value.ToString("0", CultureInfo.InvariantCulture)
+                curLoraSignalStrength.ToString("0", CultureInfo.InvariantCulture)
             );
         }
 
-        if ((BatteryPercent is not null) && !BatteryPercentSetup) {
-            yield return new HAMqttMessage(
-                $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery/config",
-                new {
-                    name = "Battery",
-                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery",
-                    state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
-                    entity_category = "diagnostic",
-                    device_class = "battery",
-                    state_class = "measurement",
-                    unit_of_measurement = "%",
-                    expire_after = Settings.HAExpireAfter,
-                    device = new {
-                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
-                        name = HADeviceInformation.Name,
-                        manufacturer = HADeviceInformation.Manufacturer,
-                        model = HADeviceInformation.Model,
+        var hasBatteryPercent = BatteryPercent.TryGetValue(out var curBatteryPercent);
+        var hasLowBatteryAlarm = LowBatteryAlarm.TryGetValue(out var curLowBatteryAlarm);
+
+        if (hasBatteryPercent) {
+            if (!BatteryPercentSetup) {
+                yield return new HAMqttMessage(
+                    $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery/config",
+                    new {
+                        name = "Battery",
+                        unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery",
+                        state_topic = $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
+                        entity_category = "diagnostic",
+                        device_class = "battery",
+                        state_class = "measurement",
+                        unit_of_measurement = BatteryPercent.Unit,
+                        expire_after = Settings.HAExpireAfter,
+                        device = new {
+                            identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                            name = HADeviceInformation.Name,
+                            manufacturer = HADeviceInformation.Manufacturer,
+                            model = HADeviceInformation.Model,
+                        }
                     }
-                }
-            );
-            BatteryPercentSetup = true;
-        }
+                );
+                BatteryPercentSetup = true;
+            }
 
-        if ((LowBatteryAlarm is not null) && !LowBatteryAlarmSetup) {
-            yield return new HAMqttMessage(
-                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low/config",
-                new {
-                    name = "Battery",
-                    unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery_low",
-                    state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
-                    entity_category = "diagnostic",
-                    device_class = "battery",
-                    payload_off = "NORMAL",
-                    payload_on = "LOW",
-                    icon = "mdi:battery-alert",
-                    expire_after = Settings.HAExpireAfter,
-                    device = new {
-                        identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
-                        name = HADeviceInformation.Name,
-                        manufacturer = HADeviceInformation.Manufacturer,
-                        model = HADeviceInformation.Model,
-                    }
-                }
-            );
-            LowBatteryAlarmSetup = true;
-        }
-
-
-        if (BatteryPercent is not null) {
             yield return new HAMqttMessage(
                 $"homeassistant/sensor/{HADeviceInformation.UniqueIdentifierBase}/battery",
-                BatteryPercent.Value.ToString("0", CultureInfo.InvariantCulture)
+                curBatteryPercent.ToString("0", CultureInfo.InvariantCulture)
             );
         }
 
-        if (LowBatteryAlarm is not null) {
-            yield return new HAMqttMessage(
-                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
-                LowBatteryAlarm.Value ? "LOW" : "NORMAL"
-            );
-        } else if (BatteryPercent is not null) {
-            yield return new HAMqttMessage(
-                $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
-                BatteryPercent == 0 ? "LOW" : "NORMAL"
-            );
+        if (hasLowBatteryAlarm || hasBatteryPercent) {
+            if (!LowBatteryAlarmSetup) {
+                yield return new HAMqttMessage(
+                    $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low/config",
+                    new {
+                        name = "Battery",
+                        unique_id = $"{HADeviceInformation.UniqueIdentifierBase}_battery_low",
+                        state_topic = $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                        entity_category = "diagnostic",
+                        device_class = "battery",
+                        payload_off = "NORMAL",
+                        payload_on = "LOW",
+                        icon = "mdi:battery-alert",
+                        expire_after = Settings.HAExpireAfter,
+                        device = new {
+                            identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
+                            name = HADeviceInformation.Name,
+                            manufacturer = HADeviceInformation.Manufacturer,
+                            model = HADeviceInformation.Model,
+                        }
+                    }
+                );
+                LowBatteryAlarmSetup = true;
+            }
+
+            if (hasLowBatteryAlarm) {
+                yield return new HAMqttMessage(
+                    $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                    curLowBatteryAlarm ? "LOW" : "NORMAL"
+                );
+            } else if (hasBatteryPercent) {
+                yield return new HAMqttMessage(
+                    $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/battery_low",
+                    curBatteryPercent == 0 ? "LOW" : "NORMAL"
+                );
+            }
         }
     }
 

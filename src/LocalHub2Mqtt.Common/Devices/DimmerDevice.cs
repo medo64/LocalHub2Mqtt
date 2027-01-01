@@ -20,12 +20,12 @@ public sealed class DimmerDevice : Device {
     /// <summary>
     /// Gets switch state.
     /// </summary>
-    public SwitchState? State { get; private set; }
+    public SensorValue<SwitchState> State { get; } = new("");
 
     /// <summary>
     /// Gets brightness.
     /// </summary>
-    public int? Brightness { get; private set; }
+    public SensorValue<int> Brightness { get; } = new("%");
 
     #region Updates
 
@@ -57,16 +57,14 @@ public sealed class DimmerDevice : Device {
                     "closed" => SwitchState.Off,
                     _ => default(SwitchState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(DimmerDevice)} {this}: YL report updated state to {State}");
                 }
                 var newBrightness = JsonHelpers.GetInt32(jsonDocument, "data", "brightness");
-                if ((newBrightness is not null) && (Brightness != newBrightness)) {
-                    Brightness = newBrightness;
+                if (Brightness.UpdateValue(newBrightness)) {
                     anyUpdate = true;
-                    Log.Debug($"{nameof(Device)}: {this} YL report updated brightness to {Brightness} W");
+                    Log.Debug($"{nameof(Device)}: {this} YL report updated brightness to {Brightness}");
                 }
             }
         } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
@@ -78,16 +76,14 @@ public sealed class DimmerDevice : Device {
                     "closed" => SwitchState.Off,
                     _ => default(SwitchState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(DimmerDevice)} {this}: YL response updated state to {State}");
                 }
                 var newBrightness = JsonHelpers.GetInt32(jsonDocument, "data", "brightness");
-                if ((newBrightness is not null) && (Brightness != newBrightness)) {
-                    Brightness = newBrightness;
+                if (Brightness.UpdateValue(newBrightness)) {
                     anyUpdate = true;
-                    Log.Debug($"{nameof(Device)}: {this} YL report updated brightness to {Brightness} W");
+                    Log.Debug($"{nameof(Device)}: {this} YL report updated brightness to {Brightness}");
                 }
             }
         }
@@ -200,11 +196,11 @@ public sealed class DimmerDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
-        if (State is not null) {
+        if (State.TryGetValue(out var curState)) {
             Log.Debug($"{nameof(DimmerDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/state",
-                State switch {
+                curState switch {
                     SwitchState.On => "ON",
                     SwitchState.Off => "OFF",
                     _ => "",
@@ -212,11 +208,11 @@ public sealed class DimmerDevice : Device {
             );
         }
 
-        if (Brightness is not null) {
+        if (Brightness.TryGetValue(out var curBrightness)) {
             Log.Debug($"{nameof(DimmerDevice)} {this}: Update HA brightness to {Brightness}");
             yield return new HAMqttMessage(
                 $"homeassistant/light/{HADeviceInformation.UniqueIdentifierBase}/brightness",
-                Brightness.Value.ToString(CultureInfo.InvariantCulture)
+                curBrightness.ToString(CultureInfo.InvariantCulture)
             );
         }
 

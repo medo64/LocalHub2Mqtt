@@ -159,6 +159,7 @@ internal sealed class YoLinkMqttApiThread {
             } catch (Exception ex) {
                 Log.Error(ex, $"{Thread.Name}: Exception publishing topic {queuedMessage.Topic}");
                 PublishQueue.TryEnqueue(queuedMessage);
+                Thread.Sleep(500);
             }
 
             if (sw.ElapsedMilliseconds > 100) { break; } else { Thread.Sleep(1); }  // limit running time

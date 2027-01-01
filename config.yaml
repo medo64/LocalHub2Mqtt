@@ -1,5 +1,5 @@
 ---
-version: 0.1.0
+version: 0.2.0
 slug: localhub2mqtt
 name: LocalHub to MQTT
 description: Exposes YoLink LocalHub devices to MQTT

@@ -19,7 +19,7 @@ public sealed class VibrationSensorDevice : Device {
     /// <summary>
     /// Gets state.
     /// </summary>
-    public VibrationState? State { get; private set; }
+    public SensorValue<VibrationState> State { get; } = new("");
 
 
     #region Updates
@@ -50,8 +50,7 @@ public sealed class VibrationSensorDevice : Device {
                     "alert" => VibrationState.Detected,
                     _ => default(VibrationState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(VibrationSensorDevice)} {this}: YL report updated state to {State}");
                 }
@@ -63,8 +62,7 @@ public sealed class VibrationSensorDevice : Device {
                     "alert" => VibrationState.Detected,
                     _ => default(VibrationState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(VibrationSensorDevice)} {this}: YL response updated state to {State}");
                 }
@@ -128,11 +126,11 @@ public sealed class VibrationSensorDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
-        if (State is not null) {
+        if (State.TryGetValue(out var curState)) {
             Log.Debug($"{nameof(VibrationSensorDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
-                State switch {
+                curState switch {
                     VibrationState.Clear => "CLEAR",
                     VibrationState.Detected => "DETECTED",
                     _ => "",

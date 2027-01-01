@@ -19,7 +19,7 @@ public sealed class LeakSensorDevice : Device {
     /// <summary>
     /// Gets state.
     /// </summary>
-    public LeakState? State { get; private set; }
+    public SensorValue<LeakState> State { get; } = new("");
 
 
     #region Updates
@@ -50,8 +50,7 @@ public sealed class LeakSensorDevice : Device {
                     "alert" => LeakState.Wet,
                     _ => default(LeakState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(LeakSensorDevice)} {this}: YL report updated state to {State}");
                 }
@@ -63,8 +62,7 @@ public sealed class LeakSensorDevice : Device {
                     "alert" => LeakState.Wet,
                     _ => default(LeakState?),
                 };
-                if ((newState is not null) && (State != newState)) {
-                    State = newState;
+                if (State.UpdateValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(LeakSensorDevice)} {this}: YL response updated state to {State}");
                 }
@@ -111,7 +109,7 @@ public sealed class LeakSensorDevice : Device {
                 device_class = "moisture",
                 payload_off = "DRY",
                 payload_on = "WET",
-                expire_after= Settings.HAExpireAfter,
+                expire_after = Settings.HAExpireAfter,
                 device = new {
                     identifiers = new string[] { $"{HADeviceInformation.UniqueIdentifierBase}_device" },
                     name = HADeviceInformation.Name,
@@ -128,11 +126,11 @@ public sealed class LeakSensorDevice : Device {
     /// Returns MQTT message for Home Assistant state update.
     /// </summary>
     public override IEnumerable<HAMqttMessage> ComposeHAStateSetMqttMessage() {
-        if (State is not null) {
+        if (State.TryGetValue(out var curState)) {
             Log.Debug($"{nameof(LeakSensorDevice)} {this}: Update HA state to {State}");
             yield return new HAMqttMessage(
                 $"homeassistant/binary_sensor/{HADeviceInformation.UniqueIdentifierBase}/state",
-                State switch {
+                curState switch {
                     LeakState.Dry => "DRY",
                     LeakState.Wet => "WET",
                     _ => "",

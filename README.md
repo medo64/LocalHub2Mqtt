@@ -5,7 +5,7 @@ Bridge between Home Assistant MQTT and YoLink Local Hub.
 Notice this won't work without Local Hub.
 
 While the existing YoLink integration works perfectly, it does not work if Internet works down.
-As an alternative, YoLink allows for local control with its [Local Hub](https://shop.yosmart.com/products/ys1606) device.
+As an alternative, YoLink allows for local control with its [Local Hub (YS1606)](https://shop.yosmart.com/products/ys1606) device.
 This application will use Local Hub and MQTT integration to push YoLink sensors to Home Assistant.
 
 The following sensors are supported:
