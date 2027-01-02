@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
+using System.Threading.Tasks;
 
 /// <summary>
 /// Sensor value storage.
@@ -123,10 +124,7 @@ public sealed class SensorValue<T> where T : struct {
             LastHAUpdateTime = DateTimeOffset.UtcNow;
             if (hasChanged) { LastHAChangeTime = DateTimeOffset.UtcNow; }
         }
-        if (hasChanged) {
-            HAValueUpdated?.Invoke(EventArgs.Empty);
-            ValueUpdated?.Invoke(EventArgs.Empty);
-        }
+        if (hasChanged) { OnYLValueUpdated(); }
         return hasChanged;
     }
 
@@ -157,10 +155,7 @@ public sealed class SensorValue<T> where T : struct {
             LastYLUpdateTime = DateTimeOffset.UtcNow;
             if (hasChanged) { LastYLChangeTime = DateTimeOffset.UtcNow; }
         }
-        if (hasChanged) {
-            YLValueUpdated?.Invoke(EventArgs.Empty);
-            ValueUpdated?.Invoke(EventArgs.Empty);
-        }
+        if (hasChanged) { OnHAValueUpdated(); }
         return hasChanged;
     }
 
@@ -237,6 +232,30 @@ public sealed class SensorValue<T> where T : struct {
     /// Event triggerend when HA value is updated.
     /// </summary>
     public event Action<EventArgs>? HAValueUpdated;
+
+    private void OnYLValueUpdated() {
+        if (Settings.SenorValueEventDelay <= 0) {
+            HAValueUpdated?.Invoke(EventArgs.Empty);
+            ValueUpdated?.Invoke(EventArgs.Empty);
+        } else {
+            Task.Delay(Settings.SenorValueEventDelay).ContinueWith(_ => {
+                HAValueUpdated?.Invoke(EventArgs.Empty);
+                ValueUpdated?.Invoke(EventArgs.Empty);
+            }, TaskScheduler.Default);
+        }
+    }
+
+    private void OnHAValueUpdated() {
+        if (Settings.SenorValueEventDelay <= 0) {
+            YLValueUpdated?.Invoke(EventArgs.Empty);
+            ValueUpdated?.Invoke(EventArgs.Empty);
+        } else {
+            Task.Delay(Settings.SenorValueEventDelay).ContinueWith(_ => {
+                YLValueUpdated?.Invoke(EventArgs.Empty);
+                ValueUpdated?.Invoke(EventArgs.Empty);
+            }, TaskScheduler.Default);
+        }
+    }
 
 
     /// <summary>

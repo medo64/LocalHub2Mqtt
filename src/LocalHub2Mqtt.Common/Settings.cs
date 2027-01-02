@@ -16,4 +16,10 @@ public static class Settings {
     /// Gets how long can HA sensor retain value.
     /// </summary>
     public static int HAExpireAfter => 300;
+
+    /// <summary>
+    /// Gets delay for any sensor value event.
+    /// </summary>
+    public static int SenorValueEventDelay => 0;
+
 }
