@@ -57,12 +57,12 @@ public sealed class DimmerDevice : Device {
                     "closed" => SwitchState.Off,
                     _ => default(SwitchState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(DimmerDevice)} {this}: YL report updated state to {State}");
                 }
                 var newBrightness = JsonHelpers.GetInt32(jsonDocument, "data", "brightness");
-                if (Brightness.UpdateValue(newBrightness)) {
+                if (Brightness.UpdateYLValue(newBrightness)) {
                     anyUpdate = true;
                     Log.Debug($"{nameof(Device)}: {this} YL report updated brightness to {Brightness}");
                 }
@@ -76,12 +76,12 @@ public sealed class DimmerDevice : Device {
                     "closed" => SwitchState.Off,
                     _ => default(SwitchState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(DimmerDevice)} {this}: YL response updated state to {State}");
                 }
                 var newBrightness = JsonHelpers.GetInt32(jsonDocument, "data", "brightness");
-                if (Brightness.UpdateValue(newBrightness)) {
+                if (Brightness.UpdateYLValue(newBrightness)) {
                     anyUpdate = true;
                     Log.Debug($"{nameof(Device)}: {this} YL report updated brightness to {Brightness}");
                 }
@@ -115,6 +115,7 @@ public sealed class DimmerDevice : Device {
                 _ => default(SwitchState?),
             };
             if (newState is not null) {
+                State.SetHAValue(newState);
                 RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
                 Log.Information($"{nameof(DimmerDevice)} {this}: HA updated state to {newState}");
                 yield return new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",
@@ -130,6 +131,7 @@ public sealed class DimmerDevice : Device {
             }
         } else if (message.Topic.EndsWith("/brightness/set", StringComparison.Ordinal)) {
             if (int.TryParse(message.Payload, NumberStyles.Integer, CultureInfo.InvariantCulture, out var newBrightness)) {
+                Brightness.SetHAValue(newBrightness);
                 RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
                 Log.Information($"{nameof(DimmerDevice)} {this}: HA updated brightness to {newBrightness}");
                 yield return new YLMqttMessage($"ylsubnet/{YLDeviceInformation.NetId}/{YLDeviceInformation.ID}/request",

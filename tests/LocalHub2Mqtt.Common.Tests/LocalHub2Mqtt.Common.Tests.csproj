@@ -1,0 +1,33 @@
+<Project Sdk="MSTest.Sdk/4.5.2">
+
+  <PropertyGroup>
+    <AssemblyName>LocalHub2Mqtt.Common.Tests</AssemblyName>
+    <RootNamespace>Tests</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <NoWarn>CS0618,IDE0017,IDE0028,IDE0063,IDE0079</NoWarn>
+    <!-- CS0618: Member is obsolete -->
+    <!-- IDE0017: Use object initializers -->
+    <!-- IDE0028: Use collection initializers -->
+    <!-- IDE0063: Use simple 'using' statement -->
+    <!-- IDE0079: Remove unnecessary suppression -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/LocalHub2Mqtt.Common/LocalHub2Mqtt.Common.csproj" />
+  </ItemGroup>
+
+</Project>

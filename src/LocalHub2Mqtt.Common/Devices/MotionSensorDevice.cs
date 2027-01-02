@@ -50,7 +50,7 @@ public sealed class MotionSensorDevice : Device {
                     "alert" => MotionState.Detected,
                     _ => default(MotionState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(MotionSensorDevice)} {this}: YL report updated state to {State}");
                 }
@@ -62,7 +62,7 @@ public sealed class MotionSensorDevice : Device {
                     "alert" => MotionState.Detected,
                     _ => default(MotionState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(MotionSensorDevice)} {this}: YL response updated state to {State}");
                 }

@@ -53,7 +53,7 @@ public sealed class SwitchDevice : Device {
                     "closed" => SwitchState.Off,
                     _ => default(SwitchState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated state to {State}");
                 }
@@ -84,7 +84,7 @@ public sealed class SwitchDevice : Device {
                     "closed" => SwitchState.Off,
                     _ => default(SwitchState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated state to {State}");
                 }
@@ -120,6 +120,7 @@ public sealed class SwitchDevice : Device {
                 _ => default(SwitchState?),
             };
             if (newState is not null) {
+                State.SetHAValue(newState);
                 RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
                 Log.Information($"{nameof(OutletDevice)} {this}: HA updated state to {newState}");
                 yield return new YLMqttMessage(

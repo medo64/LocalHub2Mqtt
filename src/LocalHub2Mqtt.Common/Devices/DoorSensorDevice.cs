@@ -51,7 +51,7 @@ public sealed class DoorSensorDevice : Device {
                     "closed" => DoorState.Closed,
                     _ => default(DoorState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(DoorSensorDevice)} {this}: YL report updated state to {State}");
                 }
@@ -65,7 +65,7 @@ public sealed class DoorSensorDevice : Device {
                     "closed" => DoorState.Closed,
                     _ => default(DoorState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(DoorSensorDevice)} {this}: YL response updated state to {State}");
                 }

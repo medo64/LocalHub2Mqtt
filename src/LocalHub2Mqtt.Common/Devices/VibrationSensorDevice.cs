@@ -50,7 +50,7 @@ public sealed class VibrationSensorDevice : Device {
                     "alert" => VibrationState.Detected,
                     _ => default(VibrationState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(VibrationSensorDevice)} {this}: YL report updated state to {State}");
                 }
@@ -62,7 +62,7 @@ public sealed class VibrationSensorDevice : Device {
                     "alert" => VibrationState.Detected,
                     _ => default(VibrationState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(VibrationSensorDevice)} {this}: YL response updated state to {State}");
                 }

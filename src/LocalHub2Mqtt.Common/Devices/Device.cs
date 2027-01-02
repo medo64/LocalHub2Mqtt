@@ -101,35 +101,35 @@ public abstract class Device {
 
         if ("report".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "loraInfo", "signal") ?? JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
-            if (LoraSignalStrength.UpdateValue(newLoraSignalStrength)) {
+            if (LoraSignalStrength.UpdateYLValue(newLoraSignalStrength)) {
                 anyUpdate = true;
                 Log.Debug($"{nameof(Device)}: {this} YL report updated signal strength to {LoraSignalStrength}");
             }
             var newBatteryLevel = JsonHelpers.GetInt32(json, "data", "state", "battery");
             var newBatteryPercent = newBatteryLevel * 25;
-            if (BatteryPercent.UpdateValue(newBatteryPercent)) {
+            if (BatteryPercent.UpdateYLValue(newBatteryPercent)) {
                 anyUpdate = true;
                 Log.Debug($"{nameof(Device)}: {this} YL report updated battery to {BatteryPercent}");
             }
             var newLowBatteryAlarm = JsonHelpers.GetBoolean(json, "data", "state", "alarm", "lowBattery");
-            if (LowBatteryAlarm.UpdateValue(newLowBatteryAlarm)) {
+            if (LowBatteryAlarm.UpdateYLValue(newLowBatteryAlarm)) {
                 anyUpdate = true;
                 Log.Debug($"{nameof(Device)}: {this} YL report updated low battery alarm to {LowBatteryAlarm}");
             }
         } else if ("response".Equals(message.TopicKind, StringComparison.Ordinal)) {
             var newLoraSignalStrength = JsonHelpers.GetInt32(json, "data", "state", "loraInfo", "signal");
-            if (LoraSignalStrength.UpdateValue(newLoraSignalStrength)) {
+            if (LoraSignalStrength.UpdateYLValue(newLoraSignalStrength)) {
                 anyUpdate = true;
                 Log.Debug($"{nameof(Device)}: {this} YL response updated signal strength to {LoraSignalStrength}");
             }
             var newBatteryLevel = JsonHelpers.GetInt32(json, "data", "state", "battery");
             var newBatteryPercent = newBatteryLevel * 25;
-            if (BatteryPercent.UpdateValue(newBatteryPercent)) {
+            if (BatteryPercent.UpdateYLValue(newBatteryPercent)) {
                 anyUpdate = true;
                 Log.Debug($"{nameof(Device)}: {this} YL response updated battery to {BatteryPercent}");
             }
             var newLowBatteryAlarm = JsonHelpers.GetBoolean(json, "data", "state", "alarm", "lowBattery");
-            if (LowBatteryAlarm.UpdateValue(newLowBatteryAlarm)) {
+            if (LowBatteryAlarm.UpdateYLValue(newLowBatteryAlarm)) {
                 anyUpdate = true;
                 Log.Debug($"{nameof(Device)}: {this} YL response updated low battery alarm to {LowBatteryAlarm}");
             }

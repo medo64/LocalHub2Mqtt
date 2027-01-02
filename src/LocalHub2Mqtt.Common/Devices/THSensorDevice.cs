@@ -57,12 +57,12 @@ public sealed class YoLinkTHSensorDevice : Device {
             var jsonEvent = JsonHelpers.GetString(jsonDocument, "event");
             if ("THSensor.setState".Equals(jsonEvent, StringComparison.Ordinal)) {
                 var newTemperature = JsonHelpers.GetDouble(jsonDocument, "data", "state", "temperature");
-                if (Temperature.UpdateValue(newTemperature)) {
+                if (Temperature.UpdateYLValue(newTemperature)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated temperature to {Temperature:0.0}");
                 }
                 var newHumidity = JsonHelpers.GetDouble(jsonDocument, "data", "state", "humidity");
-                if (Humidity.UpdateValue(newHumidity)) {
+                if (Humidity.UpdateYLValue(newHumidity)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(SwitchDevice)} {this}: YL report updated humidity to {Humidity:0.0}");
                 }
@@ -71,12 +71,12 @@ public sealed class YoLinkTHSensorDevice : Device {
             var jsonMethod = JsonHelpers.GetString(jsonDocument, "method");
             if ("THSensor.getState".Equals(jsonMethod)) {
                 var newTemperature = JsonHelpers.GetDouble(jsonDocument, "data", "state", "temperature");
-                if (Temperature.UpdateValue(newTemperature)) {
+                if (Temperature.UpdateYLValue(newTemperature)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated temperature to {Temperature:0.0}");
                 }
                 var newHumidity = JsonHelpers.GetDouble(jsonDocument, "data", "state", "humidity");
-                if (Humidity.UpdateValue(newHumidity)) {
+                if (Humidity.UpdateYLValue(newHumidity)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(SwitchDevice)} {this}: YL response updated humidity to {Humidity:0.0}");
                 }

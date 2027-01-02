@@ -50,7 +50,7 @@ public sealed class LeakSensorDevice : Device {
                     "alert" => LeakState.Wet,
                     _ => default(LeakState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(LeakSensorDevice)} {this}: YL report updated state to {State}");
                 }
@@ -62,7 +62,7 @@ public sealed class LeakSensorDevice : Device {
                     "alert" => LeakState.Wet,
                     _ => default(LeakState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(LeakSensorDevice)} {this}: YL response updated state to {State}");
                 }

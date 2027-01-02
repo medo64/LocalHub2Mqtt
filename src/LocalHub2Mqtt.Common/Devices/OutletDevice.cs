@@ -58,13 +58,13 @@ public sealed class OutletDevice : Device {
                     "closed" => OutletState.Off,
                     _ => default(OutletState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(OutletDevice)} {this}: YL report updated state to {State}");
                 }
                 var newPowerLevel = JsonHelpers.GetInt32(jsonDocument, "data", "power");
                 var newPower = newPowerLevel / 10.0;
-                if (Power.UpdateValue(newPower)) {
+                if (Power.UpdateYLValue(newPower)) {
                     anyUpdate = true;
                     Log.Debug($"{nameof(Device)}: {this} YL report updated power to {Power}");
                 }
@@ -77,13 +77,13 @@ public sealed class OutletDevice : Device {
                     "closed" => OutletState.Off,
                     _ => default(OutletState?),
                 };
-                if (State.UpdateValue(newState)) {
+                if (State.UpdateYLValue(newState)) {
                     anyUpdate = true;
                     Log.Information($"{nameof(OutletDevice)} {this}: YL response updated state to {State}");
                 }
                 var newPowerLevel = JsonHelpers.GetInt32(jsonDocument, "data", "power");
                 var newPower = newPowerLevel / 10.0;
-                if (Power.UpdateValue(newPower)) {
+                if (Power.UpdateYLValue(newPower)) {
                     anyUpdate = true;
                     Log.Debug($"{nameof(Device)}: {this} YL report updated power to {Power}");
                 }
@@ -117,6 +117,7 @@ public sealed class OutletDevice : Device {
                 _ => default(OutletState?),
             };
             if (newState is not null) {
+                State.UpdateHAValue(newState);
                 RefreshLastHAStateUpdate();  // to postpone refresh until the next interval
                 Log.Information($"{nameof(OutletDevice)} {this}: HA updated state to {newState}");
                 yield return new YLMqttMessage(
